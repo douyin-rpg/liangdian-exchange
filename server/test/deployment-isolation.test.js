@@ -21,7 +21,7 @@ test('Hong Kong runtime ownership stays isolated from the legacy coupon stack', 
   const apiRewrite = vercel.rewrites.find((route) => route.source === '/api/(.*)');
   assert.deepEqual(apiRewrite, {
     source: '/api/(.*)',
-    destination: 'http://103.233.251.113:8080/api/$1',
+    destination: 'https://103-233-251-113.sslip.io/api/$1',
   });
   assert.ok(vercel.rewrites.some((route) => route.source === '/download' && route.destination === '/download.html'));
   assert.ok(vercel.rewrites.some((route) => route.source === '/install' && route.destination === '/download.html'));
@@ -40,4 +40,9 @@ test('Hong Kong runtime ownership stays isolated from the legacy coupon stack', 
   assert.doesNotMatch(nginxDirectives, /default_server/);
   assert.doesNotMatch(nginxDirectives, /huiqiang|127\.0\.0\.1:3000|proxy_pass[^;]*:3000/);
   assert.doesNotMatch(nginxDirectives, /^\s*listen (?:\[::\]:)?80\b/m);
+  assert.match(nginxDirectives, /^\s{4}listen 443 ssl;$/m);
+  assert.match(nginxDirectives, /^\s{4}listen \[::\]:443 ssl;$/m);
+  assert.match(nginxDirectives, /^\s{4}server_name 103-233-251-113\.sslip\.io;$/m);
+  assert.match(nginxDirectives, /ssl_certificate \/etc\/letsencrypt\/live\/lumen-origin-sslip\/fullchain\.pem;/);
+  assert.doesNotMatch(nginxDirectives, /huiqiangmall\.com|huiqiangquan21\.com/);
 });

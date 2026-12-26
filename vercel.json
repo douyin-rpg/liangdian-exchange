@@ -15,7 +15,7 @@
     },
     {
       "source": "/api/(.*)",
-      "destination": "http://103.233.251.113:8080/api/$1"
+      "destination": "https://103-233-251-113.sslip.io/api/$1"
     }
   ],
   "headers": [

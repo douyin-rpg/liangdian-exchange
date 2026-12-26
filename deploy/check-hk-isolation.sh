@@ -48,6 +48,7 @@ else
 fi
 
 # 3. Nginx: separate enabled vhost, dedicated port 8080, only /api proxied to 4317.
+tls_host=103-233-251-113.sslip.io
 check "Lumen vhost is enabled" test -L /etc/nginx/sites-enabled/lumen-origin.conf
 if [ -r /etc/nginx/sites-available/lumen-origin.conf ]; then
   ng=$(cat /etc/nginx/sites-available/lumen-origin.conf)
@@ -59,6 +60,10 @@ if [ -r /etc/nginx/sites-available/lumen-origin.conf ]; then
   check "Lumen vhost rejects non-API paths with 404" has "$ng" 'return 404;'
   check "Lumen vhost keeps SSE unbuffered" has "$ng" 'proxy_buffering off;'
   check "Lumen vhost preserves HTTPS scheme for Vercel" has "$ng" 'proxy_set_header X-Forwarded-Proto https;'
+  check "Lumen TLS vhost uses its own SNI hostname" has "$ng" 'server_name 103-233-251-113.sslip.io;'
+  check "Lumen TLS vhost uses its own certificate" has "$ng" 'ssl_certificate /etc/letsencrypt/live/lumen-origin-sslip/fullchain.pem;'
+  check "Lumen TLS vhost never names a legacy domain" not_has "$ng" huiqiangmall.com
+  check "Lumen TLS vhost never names the other legacy domain" not_has "$ng" huiqiangquan21.com
 else
   bad "Lumen nginx config is readable at /etc/nginx/sites-available/lumen-origin.conf"
 fi
@@ -75,6 +80,10 @@ health=$(curl -fsS --max-time 8 http://127.0.0.1:8080/api/health 2>/dev/null || 
 check "Lumen origin :8080 /api/health responds ok" has "$health" '"status":"ok"'
 non_api_code=$(curl -sS -o /dev/null --max-time 8 -w '%{http_code}' http://127.0.0.1:8080/ 2>/dev/null || true)
 check "Lumen origin :8080 rejects / (404)" test "$non_api_code" = 404
+tls_health=$(curl -fsS --max-time 12 "https://$tls_host/api/health" 2>/dev/null || true)
+check "Lumen TLS origin /api/health responds ok" has "$tls_health" '"status":"ok"'
+tls_non_api_code=$(curl -sS -o /dev/null --max-time 12 -w '%{http_code}' "https://$tls_host/" 2>/dev/null || true)
+check "Lumen TLS origin rejects / (404)" test "$tls_non_api_code" = 404
 if docker inspect "$OLD_CONTAINER" >/dev/null 2>&1; then
   old_code=$(curl -sS -o /dev/null --max-time 8 -w '%{http_code}' http://127.0.0.1:3000/ 2>/dev/null || true)
   check "Legacy :3000 still answers (not 000/5xx)" bash -c '[[ "$1" =~ ^[1234][0-9][0-9]$ ]]' _ "$old_code"
