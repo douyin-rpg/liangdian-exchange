@@ -1,0 +1,192 @@
+/* System avatars, profile settings, and the wallet deposit light surface. */
+html[data-skin="gate"] .sys-avatar {
+  display: inline-grid;
+  position: relative;
+  flex: none;
+  width: var(--avatar-size, 32px);
+  height: var(--avatar-size, 32px);
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, .3);
+  border-radius: 50%;
+  color: #fff;
+  background: linear-gradient(145deg, #3478ff, #00b8e6);
+  box-shadow: 0 4px 12px rgba(24, 61, 137, .16), inset 0 1px rgba(255, 255, 255, .28);
+  font-weight: 700;
+}
+html[data-skin="gate"] .sys-avatar svg { display: block; width: 52%; height: 52%; stroke-width: 1.8; }
+html[data-skin="gate"] .sys-avatar > i {
+  position: absolute;
+  right: 15%;
+  bottom: 14%;
+  width: 19%;
+  height: 19%;
+  border: 1.5px solid rgba(255, 255, 255, .9);
+  border-radius: 50%;
+  background: #d6ff58;
+}
+html[data-skin="gate"] .sys-avatar.sys-avatar-2 { background: linear-gradient(145deg, #725cff, #dc6cf6); }
+html[data-skin="gate"] .sys-avatar.sys-avatar-3 { background: linear-gradient(145deg, #078c7a, #4dd394); }
+html[data-skin="gate"] .sys-avatar.sys-avatar-4 { background: linear-gradient(145deg, #ed7c26, #ffbf46); }
+html[data-skin="gate"] .sys-avatar.sys-avatar-5 { background: linear-gradient(145deg, #4850e9, #9c8dff); }
+html[data-skin="gate"] .sys-avatar.sys-avatar-6 { background: linear-gradient(145deg, #d8467c, #ff8d76); }
+html[data-skin="gate"] .sys-avatar.sys-avatar-7 { background: linear-gradient(145deg, #263a61, #385d98); }
+html[data-skin="gate"] .sys-avatar.sys-avatar-8 { background: linear-gradient(145deg, #00819e, #3acbb6); }
+html[data-skin="gate"] .sys-avatar.sys-avatar-3 > i,
+html[data-skin="gate"] .sys-avatar.sys-avatar-7 > i { background: #f6ffc4; }
+html[data-skin="gate"] .sys-avatar.sys-avatar-4 > i { background: #fff9d0; }
+html[data-skin="gate"] .sys-avatar.sys-avatar-6 > i { background: #fff6cb; }
+
+/* Header and sidebar identity slots. */
+html[data-skin="gate"] .topbar-avatar {
+  display: grid;
+  width: 34px !important;
+  height: 34px !important;
+  padding: 0 !important;
+  place-items: center;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible;
+  text-decoration: none;
+}
+html[data-skin="gate"] .topbar-avatar .sys-avatar { box-shadow: 0 4px 14px rgba(24, 61, 137, .2); }
+html[data-skin="gate"] .topbar-avatar:hover { transform: translateY(-1px); }
+html[data-skin="gate"] .sidebar-profile > .sidebar-avatar { flex: 0 0 auto; }
+html[data-skin="gate"] .sidebar-profile > .sys-avatar { width: 38px; height: 38px; }
+
+/* Account hero avatar is the shortcut to profile settings. */
+html[data-skin="gate"] .exchange-view .acct2-avatar {
+  width: 57px !important;
+  height: 57px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible;
+  text-decoration: none;
+}
+html[data-skin="gate"] .exchange-view .acct2-avatar:hover { transform: translateY(-1px); filter: brightness(1.04); }
+html[data-skin="gate"] .exchange-view .acct2-avatar .sys-avatar { width: 57px; height: 57px; box-shadow: 0 8px 20px rgba(0, 20, 80, .27), inset 0 1px rgba(255, 255, 255, .26); }
+html[data-skin="gate"] .exchange-view .acct2-avatar-link-hint { display: none; }
+
+/* Settings: avatar selector. */
+html[data-skin="gate"] .avatar-picker { display: grid; gap: 11px; margin-bottom: 17px; }
+html[data-skin="gate"] .avatar-picker-head { display: flex; align-items: center; gap: 12px; }
+html[data-skin="gate"] .avatar-picker-preview { display: grid; width: 58px; height: 58px; place-items: center; }
+html[data-skin="gate"] .avatar-picker-preview .sys-avatar { width: 58px; height: 58px; }
+html[data-skin="gate"] .avatar-picker-copy strong { display: block; color: #17263e; font-size: .78rem; margin-bottom: 3px; }
+html[data-skin="gate"] .avatar-picker-copy small { color: #76859a; font-size: .63rem; line-height: 1.5; }
+html[data-skin="gate"] .avatar-options { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; }
+html[data-skin="gate"] .avatar-option { position: relative; display: grid; place-items: center; min-width: 0; padding: 8px 3px 6px; border: 1px solid #e2e9f2; border-radius: 11px; cursor: pointer; background: #fff; transition: border-color .15s ease, background .15s ease, transform .15s ease; }
+html[data-skin="gate"] .avatar-option:hover { border-color: #b6cbff; transform: translateY(-1px); background: #f8fbff; }
+html[data-skin="gate"] .avatar-option input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+html[data-skin="gate"] .avatar-option .sys-avatar { width: 38px; height: 38px; }
+html[data-skin="gate"] .avatar-option-name { overflow: hidden; max-width: 100%; margin-top: 5px; color: #758498; font-size: .54rem; text-overflow: ellipsis; white-space: nowrap; }
+html[data-skin="gate"] .avatar-option.is-selected { border-color: #83a9ff; background: #eef4ff; box-shadow: 0 0 0 2px rgba(0, 85, 255, .08); }
+html[data-skin="gate"] .avatar-option.is-selected .avatar-option-name { color: #0753ce; font-weight: 650; }
+html[data-skin="gate"] .avatar-option:focus-within { outline: 2px solid #85aaff; outline-offset: 2px; }
+html[data-skin="gate"] .avatar-option.is-selected::after {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 15px;
+  height: 15px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #0753ce;
+  box-shadow: 0 2px 5px rgba(0, 35, 120, .3);
+  content: "";
+}
+html[data-skin="gate"] .acct-settings-intro { margin: -3px 0 2px; color: #76859a; font-size: .65rem; line-height: 1.65; }
+html[data-skin="gate"] .acct2-avatar-link-hint { display: none; }
+
+/* Wallet funding surfaces: the old sandbox uses black surfaces with pale text,
+   which clashes badly with the light Gate skin. */
+html[data-skin="gate"] .wallet-page .funding-panel {
+  border: 1px solid #e0e8f2 !important;
+  border-radius: 14px !important;
+  background: #fff !important;
+  box-shadow: 0 1px 2px rgba(11, 20, 36, .03), 0 12px 28px rgba(25, 48, 90, .035) !important;
+  color: #14233a !important;
+}
+html[data-skin="gate"] .wallet-page .funding-panel .funding-section-head h2,
+html[data-skin="gate"] .wallet-page .funding-panel .funding-network-head strong { color: #14233a !important; }
+html[data-skin="gate"] .wallet-page .funding-panel .funding-section-head p,
+html[data-skin="gate"] .wallet-page .funding-panel .funding-network p,
+html[data-skin="gate"] .wallet-page .funding-panel .funding-network-head small,
+html[data-skin="gate"] .wallet-page .funding-panel .funding-network-confirm { color: #718196 !important; }
+html[data-skin="gate"] .wallet-page .funding-panel .funding-kicker { color: var(--gate-blue) !important; letter-spacing: .12em; }
+html[data-skin="gate"] .wallet-page .funding-panel .funding-network-grid { margin-bottom: 15px; gap: 14px; }
+html[data-skin="gate"] .wallet-page .funding-network {
+  border: 1px solid #e1e9f3 !important;
+  border-radius: 12px !important;
+  background: linear-gradient(150deg, #fbfdff 0%, #f5f9ff 100%) !important;
+  padding: 18px !important;
+}
+html[data-skin="gate"] .wallet-page .funding-network-glyph {
+  border: 1px solid #cfdeff !important;
+  border-radius: 10px !important;
+  color: var(--gate-blue) !important;
+  background: #eaf2ff !important;
+}
+html[data-skin="gate"] .wallet-page .funding-address-row {
+  border: 1px solid #d9e4f1 !important;
+  border-radius: 8px !important;
+  background: #fff !important;
+}
+html[data-skin="gate"] .wallet-page .funding-address { color: #263750 !important; }
+html[data-skin="gate"] .wallet-page .funding-address-row .icon-button { color: #5f738e !important; }
+html[data-skin="gate"] .wallet-page .funding-address-row .icon-button:hover { color: var(--gate-blue) !important; }
+html[data-skin="gate"] .wallet-page .wallet-deposit-copy > small { color: #6f8098 !important; }
+html[data-skin="gate"] .wallet-page .wallet-deposit-qr { border: 1px solid #e4ebf3; background: #fff !important; }
+html[data-skin="gate"] .wallet-page .wallet-deposit-notes { border-color: #e0e8f2 !important; background: #f7faff !important; }
+html[data-skin="gate"] .wallet-page .wallet-deposit-notes > div { color: #526982 !important; }
+html[data-skin="gate"] .wallet-page .wallet-deposit-notes svg { color: var(--gate-blue) !important; }
+html[data-skin="gate"] .wallet-page .funding-panel .funding-control { border-color: #dbe5f0 !important; background: #fff !important; color: #1b2d45 !important; }
+html[data-skin="gate"] .wallet-page .funding-panel .funding-control::placeholder { color: #9aa8ba !important; }
+html[data-skin="gate"] .wallet-page .funding-panel .funding-input-wrap { border-color: #dbe5f0 !important; background: #fff !important; }
+html[data-skin="gate"] .wallet-page .funding-panel .funding-field label { color: #425873 !important; }
+html[data-skin="gate"] .wallet-page .funding-panel .funding-field > small,
+html[data-skin="gate"] .wallet-page .funding-panel .funding-form-foot > span { color: #728298 !important; }
+html[data-skin="gate"] .wallet-page .funding-panel .funding-text-btn { border-left-color: #dfe7f0 !important; color: var(--gate-blue) !important; }
+html[data-skin="gate"] .wallet-page .funding-panel .funding-form { border-top-color: #e9eef4 !important; }
+html[data-skin="gate"] .wallet-page .funding-panel .funding-address-card { border-color: #e1e8f2 !important; background: #f9fbff !important; }
+html[data-skin="gate"] .wallet-page .funding-panel .funding-address-title strong { color: #20324c !important; }
+html[data-skin="gate"] .wallet-page .funding-panel .funding-address-title span,
+html[data-skin="gate"] .wallet-page .funding-panel .funding-address-card small { color: #74859b !important; }
+html[data-skin="gate"] .wallet-page .funding-panel .funding-address-card code { color: #33465e !important; }
+html[data-skin="gate"] .wallet-page .funding-panel .funding-address-form { border-color: #e1e8f2 !important; background: #f9fbff !important; }
+html[data-skin="gate"] .wallet-page .funding-panel .funding-empty { border-color: #d8e3f0 !important; background: #fbfdff !important; }
+html[data-skin="gate"] .wallet-page .funding-panel .funding-empty strong { color: #293a52 !important; }
+html[data-skin="gate"] .wallet-page .funding-panel .funding-empty p { color: #718196 !important; }
+html[data-skin="gate"] .wallet-page .funding-panel .funding-empty > span { color: #6b7f99 !important; }
+html[data-skin="gate"] .wallet-page .funding-panel .funding-history-row { border-top-color: #e9eef5 !important; }
+html[data-skin="gate"] .wallet-page .funding-panel .funding-history-main strong,
+html[data-skin="gate"] .wallet-page .funding-panel .funding-history-amount strong { color: #1b2c45 !important; }
+html[data-skin="gate"] .wallet-page .funding-panel .funding-history-main p,
+html[data-skin="gate"] .wallet-page .funding-panel .funding-history-main small,
+html[data-skin="gate"] .wallet-page .funding-panel .funding-history-amount small { color: #718196 !important; }
+html[data-skin="gate"] .wallet-page .funding-panel .funding-history-icon { border-color: #d7e3f1 !important; background: #f4f8fd !important; }
+
+@media (max-width: 760px) {
+  html[data-skin="gate"] .avatar-options { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  html[data-skin="gate"] .avatar-picker-head { align-items: flex-start; }
+  html[data-skin="gate"] .avatar-option .sys-avatar { width: 40px; height: 40px; }
+  html[data-skin="gate"] .wallet-page .funding-panel { padding: 15px !important; }
+  html[data-skin="gate"] .wallet-page .funding-network { padding: 14px !important; }
+  html[data-skin="gate"] .wallet-page .funding-section-head { align-items: flex-start; flex-wrap: wrap; }
+  html[data-skin="gate"] .exchange-view .acct2-avatar { width: 50px !important; height: 50px !important; }
+  html[data-skin="gate"] .exchange-view .acct2-avatar .sys-avatar { width: 50px; height: 50px; }
+}
+
+/* The account-centre avatar adds one header slot. On laptop widths keep the
+   header on one line by tightening the navigation rhythm instead of letting
+   the avatar and logout run off the right edge. */
+@media (min-width: 1100px) and (max-width: 1560px) {
+  html[data-skin="gate"] .exchange-header .header-inner { gap: 10px; }
+  html[data-skin="gate"] .exchange-header .top-nav { gap: 0; }
+  html[data-skin="gate"] .exchange-header .top-nav-link { padding: 0 .4rem; font-size: .74rem; }
+}

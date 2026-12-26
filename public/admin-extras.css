@@ -1,0 +1,117 @@
+/* Lumen Admin — KYC review and business rules */
+
+.review-flow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px 13px;
+  margin-bottom: 15px;
+  padding: 11px 15px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #0b0e12;
+  color: #7f8b99;
+  font-size: 0.66rem;
+}
+.review-flow span { display: inline-flex; align-items: center; gap: 7px; }
+.review-flow b { color: var(--orange, #ff9a4a); font-family: var(--num, monospace); font-size: 0.61rem; font-weight: 600; }
+.review-flow i { display: inline-flex; color: #3d4855; font-style: normal; }
+.kyc-table td { vertical-align: middle; }
+.kyc-table .user-avatar { flex: 0 0 auto; }
+
+.kyc-overlay .modal.kyc-modal { width: min(100%, 800px); }
+.kyc-modal-body { padding-bottom: 22px; }
+.kyc-facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 3px;
+  padding: 0;
+}
+.kyc-facts > div { min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; background: rgba(255,255,255,.018); }
+.kyc-facts dt { margin-bottom: 4px; color: var(--dim); font-size: 0.6rem; }
+.kyc-facts dd { overflow-wrap: anywhere; margin: 0; color: #edf1f5; font-size: 0.71rem; font-weight: 600; }
+.kyc-doc-title { margin: 17px 0 8px; color: #8d98a4; font-size: 0.64rem; letter-spacing: .08em; text-transform: uppercase; }
+.kyc-photo-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.kyc-photo-grid-single { grid-template-columns: minmax(0, 360px); }
+.kyc-photo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 145px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #070a0d;
+  color: #98a3b0;
+  font-size: 0.64rem;
+  text-decoration: none;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+a.kyc-photo:hover { border-color: rgba(255,154,74,.55); background: #0b0f14; }
+.kyc-photo img { display: block; width: 100%; max-height: 255px; object-fit: contain; }
+.kyc-photo span { padding: 0 10px 10px; color: #8e99a5; text-align: center; font-size: 0.61rem; }
+.kyc-photo.is-empty small { color: var(--dim); }
+.kyc-review-result {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 11px;
+  margin-top: 15px;
+  padding: 11px 13px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #0b0e12;
+  color: #98a3b0;
+  font-size: 0.68rem;
+}
+.kyc-review-result p { flex-basis: 100%; margin: 0; color: #c4ccd5; line-height: 1.65; }
+.kyc-decision { margin-top: 18px; padding-top: 15px; border-top: 1px solid var(--line); }
+.kyc-decision-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.kyc-modal-body .form-error { margin-top: 9px; }
+
+.rules-grid { display: grid; grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr); gap: 14px; align-items: stretch; }
+.rules-card { padding: 21px; display: flex; flex-direction: column; }
+.rules-card .panel-head { align-items: flex-start; gap: 16px; }
+.rules-card .panel-head > svg { flex: 0 0 auto; margin-top: 3px; color: var(--orange, #ff9a4a); }
+.rules-card .panel-head h2 { margin-top: 4px; }
+.rules-sub { margin: 7px 0 0; color: var(--muted, #7b8693); font-size: 0.67rem; line-height: 1.75; }
+.rules-field { margin-top: 20px; }
+.rules-input-wrap { display: flex; align-items: center; gap: 8px; }
+.rules-input-wrap > span { color: #9aa4af; font-family: var(--num, monospace); font-size: 0.72rem; }
+.rules-input-wrap .a-input { min-width: 0; text-align: right; font-family: var(--num, monospace); font-weight: 600; }
+.rules-example { display: grid; gap: 4px; margin-top: 16px; padding: 13px; border: 1px solid rgba(255,154,74,.16); border-radius: 10px; background: rgba(255,154,74,.045); }
+.rules-example span { color: var(--dim, #737e8b); font-size: 0.59rem; letter-spacing: .07em; text-transform: uppercase; }
+.rules-example strong { color: var(--orange, #ffae6b); font-family: var(--num, monospace); font-size: 0.83rem; font-weight: 600; }
+.rules-example small { color: #9da7b2; font-size: 0.63rem; line-height: 1.65; }
+.rules-note { display: flex; align-items: flex-start; gap: 8px; margin-top: auto; padding-top: 16px; color: #74808d; font-size: 0.62rem; line-height: 1.7; }
+.rules-note > svg, .rules-note > span { flex: 0 0 auto; margin-top: 2px; }
+.rules-note p { margin: 0; }
+.rules-rate-list { display: grid; gap: 7px; margin-top: 16px; }
+.rules-rate-row { display: grid; grid-template-columns: 37px minmax(0, 1fr) 130px; align-items: center; gap: 11px; padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255,255,255,.018); }
+.rate-level { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 28px; border: 1px solid rgba(255,154,74,.22); border-radius: 7px; background: rgba(255,154,74,.09); color: #ffb377; font-family: var(--num, monospace); font-size: 0.66rem; font-weight: 700; }
+.rules-rate-row strong { display: block; color: #e6ebf0; font-size: 0.7rem; font-weight: 600; }
+.rules-rate-row small { display: block; margin-top: 2px; color: #74808d; font-size: 0.6rem; line-height: 1.5; }
+.rules-error { margin-top: 12px; }
+.rules-savebar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; margin-top: 14px; padding: 15px 20px; }
+.rules-savebar strong { display: block; color: #e5eaf0; font-size: 0.72rem; font-weight: 600; }
+.rules-savebar span { display: block; margin-top: 3px; color: var(--dim, #75808d); font-size: 0.62rem; }
+.rules-savebar > div { min-width: 0; }
+
+@media (max-width: 1050px) {
+  .rules-grid { grid-template-columns: 1fr; }
+  .rules-note { margin-top: 14px; }
+}
+@media (max-width: 760px) {
+  .kyc-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kyc-photo-grid { grid-template-columns: 1fr; }
+  .kyc-overlay .modal.kyc-modal { border-radius: 16px; }
+  .kyc-modal-body { padding: 15px 16px 18px; }
+  .kyc-overlay .modal-head { padding: 18px 16px 0; }
+  .rules-card { padding: 17px; }
+  .rules-rate-row { grid-template-columns: 34px minmax(0, 1fr) 104px; gap: 8px; padding: 9px; }
+  .rules-rate-row small { display: none; }
+  .review-flow { font-size: 0.61rem; gap: 6px 9px; padding: 10px 11px; }
+}

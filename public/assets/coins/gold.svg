@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 250" role="img" aria-label="Gold">
+  <defs>
+    <linearGradient id="gold-bg" x1="34" y1="22" x2="211" y2="228" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFE08A"/>
+      <stop offset="0.5" stop-color="#F6BC45"/>
+      <stop offset="1" stop-color="#C77A13"/>
+    </linearGradient>
+    <linearGradient id="gold-shine" x1="68" y1="38" x2="175" y2="204" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF3BE"/>
+      <stop offset="0.55" stop-color="#FFD567"/>
+      <stop offset="1" stop-color="#E39B29"/>
+    </linearGradient>
+  </defs>
+  <circle cx="125" cy="125" r="125" fill="url(#gold-bg)"/>
+  <circle cx="125" cy="125" r="104" fill="none" stroke="#8D5306" stroke-opacity=".36" stroke-width="5"/>
+  <circle cx="125" cy="125" r="91" fill="url(#gold-shine)" stroke="#FFF0A8" stroke-opacity=".55" stroke-width="3"/>
+  <path d="M81 93h64l-9 17H72zM77 123h72l-10 19H67zM96 163h75l-12 22H84z" fill="#A9670D" opacity=".36"/>
+  <path d="M75 82h64l-9 17H66zM71 113h72l-10 19H61zM86 150h75l-12 22H74z" fill="#FFF0A8"/>
+  <path d="M73 82h62l-3 6H70zM69 113h69l-4 7H65zM82 150h72l-4 7H78z" fill="#FFFBE1" opacity=".7"/>
+  <text x="125" y="142" text-anchor="middle" font-family="Arial, sans-serif" font-size="44" font-weight="800" fill="#744209" stroke="#FFF0A8" stroke-width="1.2" paint-order="stroke">Au</text>
+  <path d="M52 100a80 80 0 0 1 92-53" fill="none" stroke="#FFF9D4" stroke-opacity=".5" stroke-width="7" stroke-linecap="round"/>
+</svg>

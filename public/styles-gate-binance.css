@@ -1,0 +1,144 @@
+/* Binance-inspired spot terminal layout, loaded after the Gate-era skin. */
+html[data-skin="gate"] .gt-quick-pairs {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 6px 9px;
+  border: 1px solid #e3e9f1;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 5px 18px rgba(19, 41, 82, .035);
+}
+html[data-skin="gate"] .gt-quick-label {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+  padding: 0 5px 0 2px;
+  color: #17263d !important;
+  font-size: .62rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+html[data-skin="gate"] .gt-quick-label svg { color: var(--gate-blue); }
+html[data-skin="gate"] .gt-quick-scroll {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+html[data-skin="gate"] .gt-quick-scroll::-webkit-scrollbar { display: none; }
+html[data-skin="gate"] .gt-quick-pair {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 3px 9px 3px 5px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: #f7f9fc !important;
+  color: #53657e !important;
+  cursor: pointer;
+  font-family: var(--num);
+  font-size: .62rem;
+  white-space: nowrap;
+  transition: border-color .15s ease, background .15s ease;
+}
+html[data-skin="gate"] .gt-quick-pair:hover {
+  border-color: #c4d5f7 !important;
+  background: #f3f7ff !important;
+}
+html[data-skin="gate"] .gt-quick-pair.is-current {
+  border-color: #b6ceff !important;
+  background: #edf4ff !important;
+}
+html[data-skin="gate"] .gt-quick-pair .coin-mark {
+  width: 18px;
+  height: 18px;
+  flex-basis: 18px;
+  font-size: .5rem;
+}
+html[data-skin="gate"] .gt-quick-sym {
+  color: #17263d !important;
+  font-size: .62rem;
+  font-weight: 700;
+}
+html[data-skin="gate"] .gt-quick-sym small {
+  margin-left: 1px;
+  color: #8a98ab !important;
+  font-size: .52rem;
+  font-weight: 500;
+}
+html[data-skin="gate"] .gt-quick-price { color: #263852 !important; font-size: .6rem; }
+html[data-skin="gate"] .gt-quick-chg { font-size: .55rem; font-weight: 650; }
+html[data-skin="gate"] .gt-quick-chg.positive { color: #e5485b !important; }
+html[data-skin="gate"] .gt-quick-chg.negative { color: #078f6c !important; }
+
+@media (min-width: 1181px) {
+  html[data-skin="gate"] .gt-trade-workspace {
+    grid-template-columns: 258px minmax(0, 1fr) 302px;
+    grid-template-areas: "book chart ticket";
+    gap: 10px;
+    align-items: start;
+  }
+  html[data-skin="gate"] .gt-trade-workspace > .gt-chart-panel { grid-area: chart; }
+  html[data-skin="gate"] .gt-trade-workspace > .gt-orderbook-panel { grid-area: book; }
+  html[data-skin="gate"] .gt-trade-workspace > .gate-order-ticket { grid-area: ticket; }
+}
+
+@media (max-width: 760px) {
+  html[data-skin="gate"] .gt-quick-pairs { padding: 5px 7px; gap: 4px; }
+  html[data-skin="gate"] .gt-quick-label { padding: 0 3px 0 1px; font-size: .57rem; }
+  html[data-skin="gate"] .gt-quick-pair { min-height: 28px; padding: 3px 7px 3px 4px; gap: 4px; }
+  html[data-skin="gate"] .gt-quick-chg { display: none; }
+}
+
+/* Binance-style order book emphasis: keep the red-ask / green-bid conventions. */
+html[data-skin="gate"] .gt-orderbook-panel .gt-ob-mid strong { letter-spacing: .01em; }
+html[data-skin="gate"] .gt-orderbook-panel .gt-ob-row:hover { filter: brightness(.98); }
+
+/* ---------- Professional spot ticket: stop-limit, post-only, book-click ---------- */
+html[data-skin="gate"] .gate-order-ticket .order-type-tabs { gap: 15px !important; }
+html[data-skin="gate"] .gate-order-ticket .order-type-tabs button { white-space: nowrap; }
+html[data-skin="gate"] .gate-order-ticket .field-hint {
+  display: block;
+  margin: 0;
+  color: #8793a5 !important;
+  font-size: .52rem;
+  line-height: 1.55;
+}
+html[data-skin="gate"] .gate-order-ticket .maker-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 9px;
+  border: 1px solid #e2e9f2;
+  border-radius: 8px;
+  background: #f6f8fb;
+  cursor: pointer;
+}
+html[data-skin="gate"] .gate-order-ticket .maker-toggle input {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  margin: 2px 0 0;
+  accent-color: var(--gate-blue);
+}
+html[data-skin="gate"] .gate-order-ticket .maker-toggle > span { display: flex; flex-direction: column; gap: 2px; }
+html[data-skin="gate"] .gate-order-ticket .maker-toggle strong { color: #263750 !important; font-size: .62rem; font-weight: 650; }
+html[data-skin="gate"] .gate-order-ticket .maker-toggle small { color: #8793a5 !important; font-size: .52rem; line-height: 1.5; }
+html[data-skin="gate"] .gate-order-ticket #post-only-field { grid-column: 1 / -1; }
+html[data-skin="gate"] .gate-order-ticket #order-form > .stop-field { grid-column: 1 / -1; }
+html[data-skin="gate"] .gt-orderbook-panel .gt-ob-row { cursor: pointer; }
+html[data-skin="gate"] .gt-orderbook-panel .gt-ob-row:focus-visible { outline: 2px solid #8eb5ff; outline-offset: -2px; }
+html[data-skin="gate"] .gt-orderbook-panel .gt-ob-row:hover { background-color: rgba(35, 92, 255, .045); }
+
+@media (max-width: 760px) {
+  html[data-skin="gate"] .gate-order-ticket .order-type-tabs { gap: 20px !important; }
+  html[data-skin="gate"] .gate-order-ticket .order-type-tabs button { font-size: .65rem; }
+}

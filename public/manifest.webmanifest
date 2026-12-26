@@ -1,0 +1,52 @@
+{
+  "id": "/",
+  "name": "Lumen Exchange · 数字资产交易终端",
+  "short_name": "Lumen",
+  "description": "Lumen Exchange 官方网页应用：实时公开行情、现货交易、合约、钱包与资产管理。",
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "start_url": "/#/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#f5f8ff",
+  "theme_color": "#ffffff",
+  "categories": ["finance", "productivity"],
+  "icons": [
+    {
+      "src": "/assets/app/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/app/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/app/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "行情",
+      "short_name": "行情",
+      "description": "查看公开市场行情",
+      "url": "/#/markets",
+      "icons": [{ "src": "/assets/app/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "现货交易",
+      "short_name": "交易",
+      "description": "打开现货交易终端",
+      "url": "/#/trade?symbol=BTC%2FUSDT",
+      "icons": [{ "src": "/assets/app/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

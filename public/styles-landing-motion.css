@@ -1,0 +1,385 @@
+/* Lumen Exchange — living landing page.
+   Loaded after the skin files so motion layers can use the same colour tokens.
+   Every continuous animation is a transform/opacity animation; content remains
+   readable when the browser asks for reduced motion. */
+
+.landing-page {
+  --landing-aurora-a: rgba(56, 128, 255, 0.19);
+  --landing-aurora-b: rgba(42, 206, 229, 0.09);
+  --landing-spotlight: rgba(112, 182, 255, 0.14);
+  --landing-rim: rgba(118, 177, 255, 0.34);
+  --landing-shadow: rgba(1, 9, 24, 0.4);
+}
+html[data-theme="emerald"] .landing-page {
+  --landing-aurora-a: rgba(27, 163, 128, 0.18);
+  --landing-aurora-b: rgba(97, 230, 193, 0.075);
+  --landing-spotlight: rgba(116, 226, 194, 0.13);
+  --landing-rim: rgba(118, 226, 196, 0.31);
+  --landing-shadow: rgba(0, 12, 9, 0.42);
+}
+
+/* ---------- Background field: grid, aurora and constellation ---------- */
+.landing-page::before {
+  animation: landing-grid-drift 26s linear infinite;
+  will-change: background-position;
+}
+.landing-page::after {
+  content: "";
+  position: absolute;
+  inset: -16% -12% auto;
+  z-index: -1;
+  height: min(1080px, 120vh);
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 31% 40% at 24% 35%, var(--landing-aurora-a), transparent 72%),
+    radial-gradient(ellipse 30% 35% at 77% 47%, var(--landing-aurora-b), transparent 75%);
+  animation: landing-aurora-drift 22s ease-in-out infinite alternate;
+  will-change: transform;
+}
+@keyframes landing-grid-drift {
+  to { background-position: 76px 76px, 76px 76px; }
+}
+@keyframes landing-aurora-drift {
+  0% { transform: translate3d(-3%, -2%, 0) scale(1) rotate(0deg); }
+  50% { transform: translate3d(2%, 2%, 0) scale(1.06) rotate(1.5deg); }
+  100% { transform: translate3d(5%, -3%, 0) scale(1.025) rotate(-1.5deg); }
+}
+
+.landing-constellation {
+  transform-origin: 50% 28%;
+  animation: landing-constellation-breathe 18s ease-in-out infinite alternate;
+  will-change: transform;
+}
+.landing-constellation > g[fill="none"] path {
+  stroke-dasharray: 1 17;
+  stroke-linecap: round;
+  animation: landing-signal-flow 26s linear infinite;
+}
+.landing-constellation > g[fill="none"] path:nth-child(2) {
+  animation-duration: 34s;
+  animation-direction: reverse;
+}
+.landing-constellation circle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: landing-star-twinkle 5.2s ease-in-out infinite alternate;
+}
+.landing-constellation circle:nth-child(3n) { animation-duration: 6.9s; animation-delay: -2.4s; }
+.landing-constellation circle:nth-child(3n + 1) { animation-duration: 4.3s; animation-delay: -1.2s; }
+.landing-constellation circle:nth-child(4n) { animation-duration: 7.8s; animation-delay: -3.1s; }
+@keyframes landing-constellation-breathe {
+  from { transform: scale(1) translateY(0); }
+  to { transform: scale(1.045) translateY(-8px); }
+}
+@keyframes landing-signal-flow { to { stroke-dashoffset: -180; } }
+@keyframes landing-star-twinkle {
+  from { opacity: 0.35; scale: 0.8; }
+  to { opacity: 1; scale: 1.14; }
+}
+
+/* ---------- Hero: editorial entrance + a living market ticket ---------- */
+.landing-hero-copy > * {
+  animation: landing-copy-enter 0.85s cubic-bezier(0.18, 0.8, 0.24, 1) both;
+}
+.landing-hero-copy > *:nth-child(1) { animation-delay: 0.04s; }
+.landing-hero-copy > *:nth-child(2) { animation-delay: 0.11s; }
+.landing-hero-copy > *:nth-child(3) { animation-delay: 0.19s; }
+.landing-hero-copy > *:nth-child(4) { animation-delay: 0.27s; }
+.landing-hero-copy > *:nth-child(5) { animation-delay: 0.34s; }
+@keyframes landing-copy-enter {
+  from { opacity: 0; transform: translateY(22px); filter: blur(6px); }
+  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+.landing-hero h1 span {
+  background-size: 190% 100%;
+  animation: landing-title-sheen 9s ease-in-out infinite alternate;
+}
+@keyframes landing-title-sheen {
+  from { background-position: 0% 50%; }
+  to { background-position: 100% 50%; }
+}
+.landing-hero-visual {
+  animation: landing-visual-enter 1.05s 0.15s cubic-bezier(0.18, 0.8, 0.24, 1) both;
+}
+.landing-hero-ledger {
+  animation: landing-ledger-enter 0.95s 0.36s cubic-bezier(0.18, 0.8, 0.24, 1) both;
+}
+@keyframes landing-visual-enter {
+  from { opacity: 0; transform: translateY(24px) scale(0.975); filter: blur(9px); }
+  to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+@keyframes landing-ledger-enter {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.landing-visual-glow {
+  animation: landing-glow-breathe 7s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+@keyframes landing-glow-breathe {
+  from { transform: scale(0.93); opacity: 0.68; }
+  to { transform: scale(1.09); opacity: 1; }
+}
+.landing-market-ticket {
+  animation: landing-ticket-bob 11s ease-in-out infinite alternate;
+  transition: border-color 0.35s ease, box-shadow 0.35s ease;
+}
+.landing-market-ticket:hover {
+  border-color: var(--landing-rim);
+  box-shadow: 0 42px 95px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(128, 182, 255, 0.08) inset;
+}
+@keyframes landing-ticket-bob {
+  from { translate: 0 4px; }
+  to { translate: 0 -7px; }
+}
+.landing-ticket-status i { animation: landing-status-pulse 2.2s ease-in-out infinite; }
+@keyframes landing-status-pulse {
+  50% { box-shadow: 0 0 0 5px rgba(98, 214, 242, 0); opacity: 0.65; }
+}
+.landing-ticket-price > strong {
+  animation: landing-price-glow 5.4s ease-in-out infinite alternate;
+}
+@keyframes landing-price-glow {
+  from { filter: brightness(1); }
+  to { filter: brightness(1.075) drop-shadow(0 0 13px rgba(112, 180, 255, 0.32)); }
+}
+.landing-ticket-chart {
+  position: relative;
+  overflow: hidden;
+  border-radius: 8px;
+}
+.landing-ticket-chart .area-chart {
+  animation: landing-chart-draw 1.6s 0.32s cubic-bezier(0.22, 0.7, 0.22, 1) both;
+}
+.landing-ticket-chart::after {
+  content: "";
+  position: absolute;
+  top: 7%;
+  bottom: 17%;
+  left: 0;
+  width: 1px;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent, rgba(146, 212, 255, 0.7), transparent);
+  opacity: 0.58;
+  animation: landing-chart-scan 5.8s ease-in-out infinite;
+}
+@keyframes landing-chart-draw {
+  from { clip-path: inset(0 100% 0 0); opacity: 0.4; }
+  to { clip-path: inset(0 -2px 0 0); opacity: 1; }
+}
+@keyframes landing-chart-scan {
+  0%, 100% { left: 4%; opacity: 0; }
+  12%, 86% { opacity: 0.58; }
+  100% { left: 96%; }
+}
+
+.landing-floating-card {
+  animation: landing-card-bob 7.6s ease-in-out infinite alternate;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease;
+}
+.landing-floating-cap { animation-duration: 8.7s; animation-delay: -2.1s; }
+.landing-floating-move { animation-duration: 7.1s; animation-delay: -1.4s; animation-direction: alternate-reverse; }
+.landing-floating-card:hover {
+  transform: translateY(-4px) scale(1.035);
+  border-color: var(--landing-rim);
+  box-shadow: 0 24px 53px rgba(0, 0, 0, 0.44);
+}
+@keyframes landing-card-bob {
+  from { translate: 0 5px; }
+  to { translate: 0 -8px; }
+}
+
+/* ---------- Shared hover spotlight and card motion ---------- */
+.landing-market-card,
+.landing-feature-card,
+.landing-trust,
+.landing-cta-band,
+.landing-hero-ledger > div,
+.landing-floating-card {
+  --landing-spot-x: 50%;
+  --landing-spot-y: 25%;
+}
+.landing-market-card::after,
+.landing-feature-card::after,
+.landing-trust::after,
+.landing-cta-band::after,
+.landing-hero-ledger > div::after,
+.landing-floating-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(220px circle at var(--landing-spot-x) var(--landing-spot-y), var(--landing-spotlight), transparent 68%);
+  transition: opacity 0.32s ease;
+}
+.landing-market-card:hover::after,
+.landing-feature-card:hover::after,
+.landing-trust:hover::after,
+.landing-cta-band:hover::after,
+.landing-hero-ledger > div:hover::after,
+.landing-floating-card:hover::after {
+  opacity: 1;
+}
+.landing-trust,
+.landing-cta-band,
+.landing-hero-ledger > div { position: relative; overflow: hidden; }
+.landing-feature-card {
+  transition: border-color 0.3s ease, box-shadow 0.3s ease, transform 0.25s ease, background 0.32s ease;
+}
+.landing-feature-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--landing-rim);
+  box-shadow: 0 22px 52px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(213, 232, 255, 0.08);
+}
+.landing-feature-card .landing-feature-icon {
+  animation: landing-icon-glow 5.5s ease-in-out infinite alternate;
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.3s ease;
+}
+.landing-feature-card:nth-child(2n) .landing-feature-icon { animation-delay: -1.7s; }
+.landing-feature-card:nth-child(3n) .landing-feature-icon { animation-delay: -3.1s; }
+.landing-feature-card:hover .landing-feature-icon {
+  transform: translateY(-2px) rotate(-5deg) scale(1.08);
+  border-color: var(--landing-rim);
+}
+.landing-feature-card:hover .landing-feature-index { color: var(--land-blue); }
+.landing-feature-index { transition: color 0.3s ease, letter-spacing 0.3s ease; }
+.landing-feature-card:hover .landing-feature-index { letter-spacing: 0.19em; }
+@keyframes landing-icon-glow {
+  from { box-shadow: 0 0 0 rgba(100, 169, 255, 0); }
+  to { box-shadow: 0 0 22px rgba(100, 169, 255, 0.15); }
+}
+.landing-market-card:hover {
+  border-color: var(--landing-rim);
+  box-shadow: 0 19px 46px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(213, 232, 255, 0.06);
+}
+.landing-market-card:hover .landing-market-name .coin-mark { transform: rotate(-5deg) scale(1.06); }
+.landing-market-name .coin-mark { transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.landing-market-chart .sparkline path {
+  animation: landing-line-breathe 4.8s ease-in-out infinite alternate;
+}
+.landing-market-card:nth-child(2n) .sparkline path { animation-delay: -1.5s; }
+.landing-market-card:nth-child(3n) .sparkline path { animation-delay: -2.9s; }
+@keyframes landing-line-breathe {
+  from { stroke-opacity: 0.68; }
+  to { stroke-opacity: 1; }
+}
+.landing-trust {
+  transition: border-color 0.35s ease, box-shadow 0.35s ease;
+  background-color: rgba(6, 20, 42, 0.6);
+}
+.landing-trust:hover {
+  border-color: var(--landing-rim);
+  box-shadow: 0 0 60px rgba(29, 97, 190, 0.13);
+}
+.landing-trust-list > div > span { transition: transform 0.3s ease, border-color 0.3s ease; }
+.landing-trust-list > div:hover > span {
+  transform: translateY(-2px) scale(1.06);
+  border-color: var(--landing-rim);
+}
+.landing-cta-band {
+  background-color: rgba(8, 22, 42, 0.6);
+  transition: border-color 0.35s ease, box-shadow 0.35s ease;
+}
+.landing-cta-band:hover {
+  border-color: var(--landing-rim);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.24);
+}
+.landing-hero-ledger > div { transition: background 0.3s ease; }
+.landing-hero-ledger > div:hover { background: rgba(105, 159, 255, 0.055); }
+.landing-hero-ledger > div:hover strong { color: #fff; }
+.landing-hero-ledger strong { transition: color 0.25s ease; }
+
+/* ---------- Buttons ---------- */
+.landing-page :is(.landing-cta-primary, .landing-header-cta) {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.landing-page :is(.landing-cta-primary, .landing-header-cta)::after {
+  content: "";
+  position: absolute;
+  top: -40%;
+  bottom: -40%;
+  left: 0;
+  width: 36%;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.32), transparent);
+  transform: translateX(-220%) skewX(-19deg);
+  animation: landing-button-sheen 6.4s ease-in-out infinite;
+}
+.landing-page .landing-header-cta::after { animation-delay: 1.7s; }
+.landing-page .landing-cta-band .landing-cta-primary::after { animation-delay: 0.8s; }
+@keyframes landing-button-sheen {
+  0%, 70% { transform: translateX(-220%) skewX(-19deg); }
+  100% { transform: translateX(460%) skewX(-19deg); }
+}
+.landing-page :is(.landing-cta-primary, .landing-cta-secondary, .landing-header-cta) .icon { transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.landing-page .landing-cta-primary:hover .icon,
+.landing-page .landing-header-cta:hover .icon { transform: translate(2px, -2px); }
+.landing-page .landing-cta-secondary:hover .icon { transform: translateY(-1px) scale(1.1); }
+.landing-page .landing-text-link .icon { transition: transform 0.25s ease; }
+.landing-page .landing-text-link:hover .icon { transform: translate(2px, -2px); }
+
+/* ---------- Scroll reveal (JS adds the classes only when motion is allowed) ---------- */
+.landing-motion-ready .landing-reveal {
+  --landing-reveal-delay: 0ms;
+  opacity: 0;
+  translate: 0 27px;
+  scale: 0.985;
+  filter: blur(5px);
+  transition:
+    opacity 0.72s var(--landing-reveal-delay) cubic-bezier(0.2, 0.75, 0.2, 1),
+    translate 0.72s var(--landing-reveal-delay) cubic-bezier(0.2, 0.75, 0.2, 1),
+    scale 0.72s var(--landing-reveal-delay) cubic-bezier(0.2, 0.75, 0.2, 1),
+    filter 0.72s var(--landing-reveal-delay) cubic-bezier(0.2, 0.75, 0.2, 1),
+    transform 0.22s ease,
+    border-color 0.25s ease,
+    box-shadow 0.32s ease,
+    background 0.32s ease;
+}
+.landing-motion-ready .landing-reveal.is-visible {
+  opacity: 1;
+  translate: 0 0;
+  scale: 1;
+  filter: blur(0);
+}
+.landing-motion-ready .landing-reveal.is-visible .landing-market-chart .sparkline {
+  animation: landing-chart-unfold 0.95s var(--landing-reveal-delay) cubic-bezier(0.2, 0.75, 0.2, 1) both;
+}
+@keyframes landing-chart-unfold {
+  from { clip-path: inset(0 100% 0 0); opacity: 0.45; }
+  to { clip-path: inset(0 -2px 0 0); opacity: 0.92; }
+}
+.landing-motion-ready .landing-step.is-visible {
+  border-image: linear-gradient(90deg, var(--land-blue), rgba(107, 169, 255, 0.13) 58%, transparent) 1;
+}
+
+/* ---------- Reduced motion: content is always fully visible ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .landing-page *,
+  .landing-page *::before,
+  .landing-page *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .landing-motion-ready .landing-reveal,
+  .landing-hero-copy > *,
+  .landing-hero-visual,
+  .landing-hero-ledger {
+    opacity: 1 !important;
+    translate: none !important;
+    scale: 1 !important;
+    filter: none !important;
+  }
+  .landing-ticket-chart::after,
+  .landing-market-card::after,
+  .landing-feature-card::after,
+  .landing-trust::after,
+  .landing-cta-band::after,
+  .landing-floating-card::after,
+  .landing-hero-ledger > div::after { opacity: 0 !important; }
+}

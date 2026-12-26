@@ -1,0 +1,247 @@
+/* Product modules: convert, perpetual contracts, borrow & lend.
+   Compact header rules keep all eleven workspace links visible at 1440px. */
+@media (min-width: 1001px) and (max-width: 1580px) {
+  .header-inner { gap: 12px; padding-left: 18px; padding-right: 18px; }
+  .top-nav { margin-left: 0; gap: 0; }
+  .top-nav-link { gap: 5px; padding-left: 8px; padding-right: 8px; font-size: 0.74rem; }
+  .top-nav-link svg { width: 15px; height: 15px; }
+  .header-actions { gap: 7px; }
+  .stream-pill { display: none; }
+}
+@media (min-width: 1001px) and (max-width: 1280px) {
+  .top-nav-link { padding-left: 6px; padding-right: 6px; font-size: 0.71rem; }
+  .top-nav-link svg { display: none; }
+}
+
+.products-page { max-width: 1380px; margin: 0 auto; }
+.products-page .page-heading-row h1 { letter-spacing: -0.045em; }
+.products-page .page-subtitle { max-width: 770px; }
+.products-page .panel { min-width: 0; }
+.products-page .panel-head { align-items: flex-start; }
+.products-page .panel-head h2 { letter-spacing: -0.025em; }
+.products-page .field label { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.products-page .field label > span,
+.products-page .field label > small { color: var(--dim); font-weight: 400; }
+.products-page .field select,
+.products-page .field input[type="number"] { width: 100%; }
+.products-page { color-scheme: dark; }
+.products-page .field select {
+  min-height: 46px; padding: 0.68rem 2.2rem 0.68rem 0.85rem;
+  border: 1px solid var(--stroke-strong); border-radius: 13px;
+  color: var(--text); background-color: rgba(1, 9, 6, 0.25); font-size: 0.82rem;
+}
+.products-page .field select:focus {
+  outline: none; border-color: rgba(255, 147, 50, 0.55);
+  box-shadow: 0 0 0 3px rgba(255, 147, 50, 0.07);
+}
+.products-page .field select option { color: var(--text); background: #121212; }
+.products-page .field input[type="range"] { width: 100%; accent-color: var(--accent); margin: 14px 0 8px; }
+.products-page .form-error { margin: 0 0 12px; padding: 10px 12px; border: 1px solid rgba(255, 77, 77, 0.25); border-radius: 9px; color: #ff9696; background: rgba(255, 77, 77, 0.08); font-size: 0.72rem; }
+.products-page .table-wrap { width: 100%; overflow-x: auto; }
+.products-page .data-table th { color: var(--dim); background: rgba(255, 255, 255, 0.02); }
+.products-page .data-table td { color: #c4c4c4; }
+.products-page .empty-state h3 { margin: 8px 0 1px; color: #e0e0e0; font-size: 0.86rem; font-weight: 550; }
+.products-page .empty-state p { margin: 0; color: var(--dim); font-size: 0.72rem; }
+.products-page .empty-state.compact { padding: 34px 16px; }
+.risk-tag { display: inline-flex; align-items: center; gap: 6px; flex: none; padding: 6px 10px; border: 1px solid rgba(255, 147, 50, 0.24); border-radius: 8px; color: var(--accent-strong); background: rgba(255, 147, 50, 0.06); font-size: 0.65rem; font-weight: 550; white-space: nowrap; }
+.count-pill { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 20px; margin-left: 5px; padding: 0 6px; border: 1px solid var(--stroke); border-radius: 99px; color: var(--muted); background: rgba(255, 255, 255, 0.04); font-family: var(--num); font-size: 0.63rem; vertical-align: middle; }
+.product-notice { display: flex; align-items: flex-start; gap: 12px; padding: 15px 18px; border: 1px solid rgba(255, 147, 50, 0.22); border-radius: var(--radius); background: linear-gradient(100deg, rgba(255, 147, 50, 0.11), rgba(255, 147, 50, 0.025) 65%); color: var(--accent-strong); }
+.product-notice > div { display: flex; flex-direction: column; gap: 2px; }
+.product-notice b { font-size: 0.79rem; }
+.product-notice span { color: #b2b2b2; font-size: 0.71rem; }
+.table-sub { display: block; margin-top: 3px; color: var(--dim); font-size: 0.62rem; }
+
+/* Swap */
+.swap-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(280px, 0.66fr); gap: 18px; align-items: stretch; }
+.swap-card { padding: 22px 24px 24px; }
+.swap-card form { margin-top: 16px; }
+.swap-side { padding: 14px 15px 12px; border: 1px solid var(--stroke); border-radius: 14px; background: rgba(255, 255, 255, 0.025); transition: border-color 160ms ease, background 160ms ease; }
+.swap-side:focus-within { border-color: rgba(255, 147, 50, 0.42); background: rgba(255, 147, 50, 0.035); }
+.swap-side-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 0.68rem; }
+.swap-side-head b { color: #d2d2d2; font-family: var(--num); font-weight: 500; }
+.swap-input-row { display: flex; align-items: center; gap: 12px; margin-top: 9px; }
+.swap-select { display: flex; align-items: center; gap: 8px; min-width: 136px; flex: none; padding: 7px 9px; border: 1px solid var(--stroke); border-radius: 10px; background: #171717; }
+.swap-select select { max-width: 101px; padding: 0; border: 0; background: transparent; color: #efefef; font-size: 0.73rem; font-weight: 600; outline: none; }
+.swap-select select option { background: #171717; }
+.swap-coin-badge { display: inline-flex; align-items: center; justify-content: center; width: 25px; height: 25px; flex: none; border-radius: 50%; background: var(--coin, #64748b); color: #fff; font-family: var(--num); font-size: 0.68rem; font-weight: 700; }
+.swap-input-row input, .swap-receive { min-width: 0; flex: 1; padding: 0; border: 0; background: transparent; color: #f4f4f4; font-family: var(--num); font-size: clamp(1.4rem, 2.8vw, 2rem); font-weight: 480; text-align: right; outline: none; }
+.swap-receive { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.swap-input-row input::placeholder { color: #626262; }
+.swap-quick { display: flex; justify-content: flex-end; gap: 6px; margin-top: 9px; }
+.swap-pct { padding: 4px 9px; border: 1px solid var(--stroke); border-radius: 6px; color: var(--muted); background: transparent; font-size: 0.61rem; transition: all 150ms ease; }
+.swap-pct:hover { color: var(--accent-strong); border-color: rgba(255, 147, 50, 0.4); background: rgba(255, 147, 50, 0.08); }
+.swap-flip { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; width: 39px; height: 39px; margin: -9px auto; border: 4px solid #161616; border-radius: 50%; color: var(--accent-strong); background: #24201b; transition: transform 180ms ease, color 160ms ease; }
+.swap-flip:hover { transform: rotate(180deg); color: #fff; }
+.swap-summary { display: grid; grid-template-columns: 1fr 1fr; gap: 9px 20px; margin: 17px 1px 15px; }
+.swap-summary > div { display: flex; flex-direction: column; gap: 3px; }
+.swap-summary span { color: var(--dim); font-size: 0.63rem; }
+.swap-summary strong { color: #bcbcbc; font-family: var(--num); font-size: 0.72rem; font-weight: 500; }
+.swap-summary-total { grid-column: 1 / -1; flex-direction: row !important; justify-content: space-between; align-items: center; padding-top: 11px; border-top: 1px solid var(--stroke); }
+.swap-summary-total strong { color: #fff; font-size: 1.1rem; font-weight: 550; }
+.swap-error { margin-bottom: 10px; }
+.swap-footnote { display: flex; align-items: flex-start; gap: 6px; margin: 11px 0 0; color: var(--dim); font-size: 0.64rem; line-height: 1.55; }
+.swap-footnote svg { flex: none; margin-top: 2px; color: var(--accent); }
+.swap-info { padding: 22px 24px; }
+.swap-steps { display: grid; gap: 15px; margin: 19px 0 22px; padding: 0; list-style: none; }
+.swap-steps li { display: flex; gap: 12px; color: #bbbbbb; font-size: 0.75rem; line-height: 1.6; }
+.swap-steps b { flex: none; color: var(--accent); font-family: var(--num); font-size: 0.65rem; letter-spacing: 0.05em; }
+.swap-note { margin: 0 0 15px; padding: 15px; border: 1px solid var(--stroke); border-radius: 12px; background: rgba(255, 255, 255, 0.025); }
+.swap-note h3 { margin: 0 0 6px; font-size: 0.77rem; font-weight: 600; }
+.swap-note p { margin: 0; color: var(--muted); font-size: 0.69rem; line-height: 1.7; }
+.swap-info-link { display: flex; justify-content: space-between; align-items: center; padding: 12px 2px; border-top: 1px solid var(--stroke); color: var(--accent-strong); font-size: 0.74rem; }
+.swap-info-link:hover { color: #fff; }
+.swap-history { padding: 22px 24px; }
+.swap-history-table td:first-child { color: var(--dim); font-family: var(--num); font-size: 0.68rem; }
+.swap-history-asset { display: inline-flex; align-items: center; gap: 7px; color: #e5e5e5; font-family: var(--num); }
+.swap-history-asset .swap-coin-badge { width: 22px; height: 22px; font-size: 0.57rem; }
+
+/* Contracts */
+.contract-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.contract-stat { padding: 17px 19px; min-height: 125px; }
+.contract-stat > span { color: var(--muted); font-size: 0.66rem; }
+.contract-stat strong { display: block; margin: 7px 0 3px; color: #f3f3f3; font-family: var(--num); font-size: clamp(1.15rem, 1.8vw, 1.5rem); font-weight: 500; letter-spacing: -0.025em; }
+.contract-stat strong small { color: var(--dim); font-size: 0.62rem; font-weight: 400; }
+.contract-stat p { margin: 0; color: var(--dim); font-size: 0.64rem; }
+.contract-stat.primary { border-color: rgba(255, 147, 50, 0.24); background: linear-gradient(115deg, rgba(255, 147, 50, 0.09), #161616 70%); }
+.contract-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.65fr); gap: 18px; align-items: start; }
+.contract-ticket, .contract-transfer, .contract-positions-panel, .contract-history-panel { padding: 22px 24px; }
+.contract-ticket form { margin-top: 15px; }
+.contract-ticket .field, .loan-borrow .field { margin-bottom: 13px; }
+.contract-field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.side-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin: 12px 0 13px; padding: 4px; border: 1px solid var(--stroke); border-radius: 11px; background: #101010; }
+.side-switch-btn { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 10px; border: 1px solid transparent; border-radius: 8px; color: var(--muted); background: transparent; font-size: 0.75rem; font-weight: 600; transition: all 150ms ease; }
+.side-switch-btn.active { color: #9ae286; border-color: rgba(108, 207, 89, 0.35); background: rgba(108, 207, 89, 0.12); }
+.side-switch-btn.short.active { color: #ff9a9a; border-color: rgba(255, 77, 77, 0.35); background: rgba(255, 77, 77, 0.1); }
+.contract-estimate { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 14px; padding: 11px 13px; border: 1px solid var(--stroke); border-radius: 10px; background: rgba(255, 255, 255, 0.02); }
+.contract-estimate div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.contract-estimate span { color: var(--dim); font-size: 0.61rem; }
+.contract-estimate b { color: #d7d7d7; font-family: var(--num); font-size: 0.71rem; font-weight: 500; }
+.contract-transfer > p { margin: 0 0 16px; color: var(--muted); font-size: 0.72rem; line-height: 1.65; }
+.contract-wallet-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 13px; padding: 10px 12px; border: 1px solid var(--stroke); border-radius: 9px; background: rgba(255, 255, 255, 0.025); font-size: 0.68rem; }
+.contract-wallet-row span { color: var(--muted); }
+.contract-wallet-row b { color: var(--accent-strong); font-family: var(--num); font-weight: 500; }
+.contract-transfer-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 2px; }
+.contract-facts { display: grid; gap: 9px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--stroke); }
+.contract-facts div { display: flex; justify-content: space-between; align-items: center; }
+.contract-facts span { color: var(--dim); font-size: 0.67rem; }
+.contract-facts b { color: #c3c3c3; font-family: var(--num); font-size: 0.69rem; font-weight: 500; }
+.contract-positions-panel, .contract-history-panel { margin-top: 0; }
+.contract-positions-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 12px; margin-top: 15px; }
+.contract-position { padding: 15px 16px 13px; border: 1px solid var(--stroke); border-radius: 12px; background: linear-gradient(115deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.018)); }
+.contract-position.long { border-top-color: rgba(108, 207, 89, 0.47); }
+.contract-position.short { border-top-color: rgba(255, 77, 77, 0.47); }
+.contract-position-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.contract-pair { color: #f1f1f1; font-family: var(--num); font-size: 0.95rem; font-weight: 600; }
+.contract-position-head small { display: block; margin-top: 5px; color: var(--dim); font-size: 0.61rem; }
+.tag-side { display: inline-block; margin-left: 5px; padding: 2px 5px; border-radius: 4px; font-family: var(--sans); font-size: 0.57rem; font-weight: 500; vertical-align: 2px; }
+.tag-side.long { color: #87dc7b; background: rgba(108, 207, 89, 0.12); }
+.tag-side.short { color: #ff9494; background: rgba(255, 77, 77, 0.12); }
+.contract-pnl { flex: none; text-align: right; }
+.contract-pnl b { display: block; font-family: var(--num); font-size: 0.9rem; font-weight: 600; }
+.contract-pnl small { display: block; margin-top: 2px; color: inherit; font-family: var(--num); font-size: 0.6rem; opacity: 0.8; }
+.contract-position-data { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px 12px; margin: 14px 0; padding: 12px 0; border-top: 1px solid var(--stroke); border-bottom: 1px solid var(--stroke); }
+.contract-position-data div { min-width: 0; }
+.contract-position-data dt { color: var(--dim); font-size: 0.58rem; }
+.contract-position-data dd { overflow: hidden; margin: 3px 0 0; color: #cdcdcd; font-family: var(--num); font-size: 0.68rem; text-overflow: ellipsis; }
+.contract-position-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.contract-position-foot > span { color: var(--dim); font-size: 0.61rem; }
+.contract-history-table td { font-family: var(--num); font-size: 0.69rem !important; }
+
+/* Loans */
+.loan-rules-bar { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; overflow: hidden; border: 1px solid var(--stroke); border-radius: var(--radius); background: #151515; }
+.loan-rules-bar > div { display: flex; flex-direction: column; gap: 5px; padding: 15px 17px; border-right: 1px solid var(--stroke); }
+.loan-rules-bar > div:last-child { border-right: 0; }
+.loan-rules-bar span { color: var(--dim); font-size: 0.61rem; white-space: nowrap; }
+.loan-rules-bar b { color: #e8e8e8; font-family: var(--num); font-size: 0.95rem; font-weight: 500; white-space: nowrap; }
+.loan-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.65fr); gap: 18px; align-items: start; }
+.loan-borrow, .loan-info, .loan-active-panel, .loan-history-panel { padding: 22px 24px; }
+.loan-borrow form { margin-top: 15px; }
+.loan-quote { display: grid; gap: 8px; margin: 0 0 15px; padding: 11px 13px; border: 1px solid var(--stroke); border-radius: 10px; background: rgba(255, 255, 255, 0.02); }
+.loan-quote div { display: flex; justify-content: space-between; gap: 12px; }
+.loan-quote span { color: var(--dim); font-size: 0.68rem; }
+.loan-quote b { color: #d7d7d7; font-family: var(--num); font-size: 0.7rem; font-weight: 500; }
+.loan-info p { margin: 0 0 16px; color: var(--muted); font-size: 0.72rem; line-height: 1.7; }
+.loan-steps { display: grid; gap: 14px; margin: 16px 0 21px; }
+.loan-steps > div { display: flex; gap: 11px; color: #bbbbbb; font-size: 0.72rem; line-height: 1.65; }
+.loan-steps b { flex: none; color: var(--accent); font-family: var(--num); font-size: 0.63rem; }
+.loan-note { padding: 13px 14px; border: 1px solid rgba(255, 77, 77, 0.2); border-radius: 10px; background: rgba(255, 77, 77, 0.045); }
+.loan-note b { color: #ffb1a1; font-size: 0.72rem; }
+.loan-note p { margin: 4px 0 0; color: #b8a0a0; font-size: 0.67rem; line-height: 1.7; }
+.loan-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 12px; margin-top: 15px; }
+.loan-card { padding: 15px 16px 13px; border: 1px solid var(--stroke); border-radius: 12px; background: rgba(255, 255, 255, 0.026); }
+.loan-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.loan-asset { display: flex; align-items: center; gap: 9px; }
+.loan-asset-badge { display: inline-flex; align-items: center; justify-content: center; width: 31px; height: 31px; border-radius: 50%; color: #ffdbb1; background: rgba(255, 147, 50, 0.15); font-family: var(--num); font-size: 0.73rem; font-weight: 600; }
+.loan-asset b { display: block; color: #ededed; font-size: 0.82rem; font-weight: 600; }
+.loan-asset small { display: block; margin-top: 2px; color: var(--dim); font-size: 0.6rem; }
+.loan-risk { flex: none; padding: 4px 7px; border: 1px solid var(--stroke); border-radius: 6px; color: #b9b9b9; font-size: 0.59rem; white-space: nowrap; }
+.loan-risk.healthy { color: #8bdc80; border-color: rgba(108, 207, 89, 0.28); background: rgba(108, 207, 89, 0.06); }
+.loan-risk.warning { color: #ffd071; border-color: rgba(255, 193, 71, 0.3); background: rgba(255, 193, 71, 0.06); }
+.loan-risk.liquidation { color: #ff8d8d; border-color: rgba(255, 77, 77, 0.3); background: rgba(255, 77, 77, 0.07); }
+.loan-card-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px 13px; margin: 14px 0; padding: 12px 0; border-top: 1px solid var(--stroke); border-bottom: 1px solid var(--stroke); }
+.loan-card-grid span { display: block; color: var(--dim); font-size: 0.58rem; }
+.loan-card-grid b { display: block; margin-top: 3px; color: #d2d2d2; font-family: var(--num); font-size: 0.69rem; font-weight: 500; }
+.loan-card-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.loan-card-foot > span { color: var(--dim); font-size: 0.61rem; }
+.loan-history-table td { font-family: var(--num); font-size: 0.69rem !important; }
+
+@media (max-width: 1100px) {
+  .swap-grid, .contract-grid, .loan-grid { grid-template-columns: 1fr; }
+  .swap-info, .loan-info { display: none; }
+  .contract-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .loan-rules-bar { grid-template-columns: repeat(3, 1fr); }
+  .loan-rules-bar > div:nth-child(3) { border-right: 0; }
+  .loan-rules-bar > div:nth-child(-n+3) { border-bottom: 1px solid var(--stroke); }
+  .contract-positions-grid, .loan-cards { grid-template-columns: 1fr; }
+}
+@media (max-width: 700px) {
+  .products-page { gap: 16px; }
+  .products-page .page-heading-row { align-items: flex-start; gap: 8px; }
+  .products-page .page-heading-row h1 { font-size: clamp(1.9rem, 9vw, 2.35rem); }
+  .products-page .page-heading-row .risk-tag { margin-top: 2px; }
+  .swap-card, .contract-ticket, .contract-transfer, .contract-positions-panel, .contract-history-panel, .loan-borrow, .loan-active-panel, .loan-history-panel { padding: 17px 15px; }
+  .swap-history { padding: 17px 15px; }
+  .swap-side { padding: 12px 11px 10px; }
+  .swap-select { min-width: 112px; padding-left: 6px; padding-right: 6px; }
+  .swap-select select { max-width: 82px; font-size: 0.68rem; }
+  .swap-input-row input, .swap-receive { font-size: 1.38rem; }
+  .contract-stats { gap: 8px; }
+  .contract-stat { min-height: 105px; padding: 13px 13px; }
+  .contract-stat strong { font-size: 1.1rem; }
+  .contract-field-row { gap: 9px; }
+  .contract-estimate { gap: 4px; padding: 10px; }
+  .contract-estimate b { font-size: 0.64rem; }
+  .contract-transfer-actions { grid-template-columns: 1fr; }
+  .contract-position-data { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .loan-rules-bar { grid-template-columns: repeat(2, 1fr); }
+  .loan-rules-bar > div { padding: 12px 13px; }
+  .loan-rules-bar > div:nth-child(3) { border-right: 1px solid var(--stroke); }
+  .loan-rules-bar > div:nth-child(2n) { border-right: 0; }
+  .loan-rules-bar > div:nth-child(-n+4) { border-bottom: 1px solid var(--stroke); }
+  .loan-card-grid { grid-template-columns: repeat(2, 1fr); }
+  .loan-card-foot { align-items: flex-start; flex-direction: column; }
+  .loan-card-foot .btn { width: 100%; justify-content: center; }
+  .products-page .data-table { min-width: 560px; }
+  .contract-position-foot > span { max-width: 55%; line-height: 1.5; }
+  .swap-summary { gap: 9px 12px; }
+}
+
+/* Candlestick chart used by the spot trading terminal. */
+.candle-chart { display: block; width: 100%; height: auto; color: var(--text, #eef1f4); }
+.candle-axis-label { fill: currentColor; fill-opacity: 0.48; font-size: 11px; font-family: inherit; }
+.candle-last-label { font-size: 10.5px; font-weight: 800; font-family: inherit; paint-order: stroke; stroke: #0a0d11; stroke-width: 3px; stroke-linejoin: round; }
+.coin-icon-upload-preview { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 12px; border: 1px solid var(--stroke); border-radius: 10px; background: #0c0f14; color: var(--muted); font-size: 0.76rem; }
+.coin-icon-upload-preview .coin-mark { width: 48px; height: 48px; margin: 0; flex: 0 0 auto; }
+.coin-icon-upload-preview .coin-mark img { width: 100%; height: 100%; object-fit: contain; border-radius: 50%; }
+.coin-icon-upload-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.coin-icon-upload-actions input[type="file"] { max-width: 100%; color: var(--muted); font-size: 0.72rem; }
+.coin-live-note { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 14px; padding: 10px 12px; border: 1px solid rgba(255,154,76,.22); border-radius: 9px; background: rgba(255,145,58,.06); color: #c9b8a2; font-size: 12px; line-height: 1.65; }
+.coin-live-note svg { flex: none; margin-top: 2px; color: var(--accent,#ff9142); }
+.field.is-market-locked { opacity: .5; }
+.field.is-market-locked input, .field.is-market-locked select { cursor: not-allowed; background: rgba(255,255,255,.025); }
+.coin-icon-preview-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+@media (max-width: 640px) {
+  .candle-axis-label { font-size: 11px; }
+  .candle-last-label { font-size: 11px; }
+  .coin-icon-upload-preview { align-items: flex-start; }
+}

@@ -1,0 +1,415 @@
+/* Lumen Exchange — Gate light-skin cleanup for legacy views.
+   These rules intentionally sit after every earlier stylesheet.  They keep the
+   original grids, data density and responsive breakpoints, but replace the
+   old black surfaces / low-contrast labels that predated the Gate skin. */
+
+/* Real coin images are often transparent marks.  A dark fallback tile makes
+   dark logos (DOT, ALGO, WLD, …) look like solid black circles in light mode. */
+html[data-skin="gate"] .coin-mark-image img { background: #f1f5fb !important; }
+
+/* ---------- Exchanges (CoinStats leaderboard) ---------- */
+html[data-skin="gate"] .cs-exchanges-page { color: var(--text); }
+html[data-skin="gate"] .cs-exchanges-page .cs-title-block h1,
+html[data-skin="gate"] .cs-exchanges-page .cs-board-heading h2,
+html[data-skin="gate"] .cs-exchanges-page .cs-daily-identity h2 { color: var(--text) !important; }
+html[data-skin="gate"] .cs-exchanges-page .cs-title-block p { color: var(--muted) !important; }
+html[data-skin="gate"] .cs-exchanges-page .cs-kicker { color: var(--gate-blue) !important; }
+html[data-skin="gate"] .cs-exchanges-page .cs-section-tabs { border-bottom-color: var(--gate-line) !important; }
+html[data-skin="gate"] .cs-exchanges-page .cs-section-tab { color: var(--muted) !important; background: transparent !important; }
+html[data-skin="gate"] .cs-exchanges-page .cs-section-tab:hover { color: var(--text) !important; background: var(--gate-soft) !important; }
+html[data-skin="gate"] .cs-exchanges-page .cs-section-tab.is-active { color: var(--gate-blue) !important; border-bottom-color: var(--gate-blue) !important; background: transparent !important; }
+html[data-skin="gate"] .cs-exchanges-page .cs-tab-count { color: var(--muted) !important; background: #edf2f9 !important; }
+html[data-skin="gate"] .cs-exchanges-page .cs-board-state { color: var(--muted) !important; }
+html[data-skin="gate"] .cs-exchanges-page .cs-board-divider { background: var(--gate-line) !important; }
+html[data-skin="gate"] .cs-exchanges-page .cs-live-dot { color: var(--muted) !important; }
+
+/* The eight market metrics above the leaderboard */
+html[data-skin="gate"] .cs-exchanges-page .cs-metric { border-color: var(--gate-line) !important; }
+html[data-skin="gate"] .cs-exchanges-page .cs-metric-label { color: var(--muted) !important; }
+html[data-skin="gate"] .cs-exchanges-page .cs-metric > strong { color: var(--text) !important; }
+html[data-skin="gate"] .cs-exchanges-page .cs-metric > strong small { color: var(--dim) !important; }
+html[data-skin="gate"] .cs-exchanges-page .cs-metric-note { color: var(--muted) !important; }
+html[data-skin="gate"] .cs-exchanges-page .cs-metric-note .tone-positive,
+html[data-skin="gate"] .cs-exchanges-page .cs-metric-note .tone-negative { color: inherit !important; }
+html[data-skin="gate"] .cs-exchanges-page .cs-fear-badge { color: #fff !important; background: var(--gate-blue) !important; }
+html[data-skin="gate"] .cs-exchanges-page .cs-long-short { background: #e6edf6 !important; }
+
+/* Leaderboard + daily snapshot cards */
+html[data-skin="gate"] .cs-exchanges-page .cs-exchange-board,
+html[data-skin="gate"] .cs-exchanges-page .cs-daily-panel {
+  background: #fff !important;
+  border-color: var(--gate-line) !important;
+  box-shadow: 0 1px 2px rgba(11, 20, 36, .03), 0 12px 28px rgba(25, 48, 90, .035) !important;
+}
+html[data-skin="gate"] .cs-exchanges-page .cs-daily-panel { border-top: 2px solid var(--gate-blue) !important; }
+html[data-skin="gate"] .cs-exchanges-page .cs-daily-highlight { color: var(--muted) !important; background: var(--gate-soft) !important; border-color: var(--gate-line) !important; }
+html[data-skin="gate"] .cs-exchanges-page .cs-daily-highlight-label { color: var(--muted) !important; }
+html[data-skin="gate"] .cs-exchanges-page .cs-daily-highlight strong { color: var(--text) !important; }
+html[data-skin="gate"] .cs-exchanges-page .cs-highlight-logo { background: #f1f5fb !important; }
+html[data-skin="gate"] .cs-exchanges-page .cs-panel-title,
+html[data-skin="gate"] .cs-exchanges-page .cs-panel-title > strong { color: var(--text) !important; }
+html[data-skin="gate"] .cs-exchanges-page .cs-panel-title > span:not(.cs-live-dot) { color: var(--muted) !important; }
+html[data-skin="gate"] .cs-exchanges-page .cs-search {
+  color: var(--muted) !important; background: #f7f9fd !important; border-color: var(--gate-line) !important;
+}
+html[data-skin="gate"] .cs-exchanges-page .cs-search:focus-within { border-color: #7ba2ff !important; }
+html[data-skin="gate"] .cs-exchanges-page .cs-search input { color: var(--text) !important; }
+html[data-skin="gate"] .cs-exchanges-page .cs-search input::placeholder { color: var(--dim) !important; }
+html[data-skin="gate"] .cs-exchanges-page .cs-table-note { color: var(--muted) !important; border-top-color: var(--gate-line) !important; }
+html[data-skin="gate"] .cs-exchanges-page .cs-table-note svg { color: var(--muted) !important; }
+html[data-skin="gate"] .cs-exchanges-page .cs-exchange-table thead th {
+  color: var(--muted) !important; background: #f8faff !important;
+  border-top-color: var(--gate-line) !important; border-bottom-color: var(--gate-line) !important;
+}
+html[data-skin="gate"] .cs-exchanges-page .cs-exchange-table tbody tr { background: #fff !important; }
+html[data-skin="gate"] .cs-exchanges-page .cs-exchange-table tbody tr:hover { background: #f7faff !important; }
+html[data-skin="gate"] .cs-exchanges-page .cs-exchange-table tbody td { border-bottom-color: var(--gate-line) !important; }
+html[data-skin="gate"] .cs-exchanges-page .cs-exchange-table .cs-volume-main,
+html[data-skin="gate"] .cs-exchanges-page .cs-exchange-link strong { color: var(--text) !important; }
+html[data-skin="gate"] .cs-exchanges-page .cs-muted-value,
+html[data-skin="gate"] .cs-exchanges-page .cs-listed,
+html[data-skin="gate"] .cs-exchanges-page .market-rank { color: var(--muted) !important; }
+html[data-skin="gate"] .cs-exchanges-page .cs-exchange-link:hover strong { color: var(--gate-blue) !important; }
+html[data-skin="gate"] .cs-exchanges-page .cs-exchange-logo { background: #f5f8fd; border-radius: 7px; }
+html[data-skin="gate"] .cs-exchanges-page .cs-sort-button { color: var(--muted) !important; }
+html[data-skin="gate"] .cs-exchanges-page .cs-sort-button:hover,
+html[data-skin="gate"] .cs-exchanges-page .cs-sort-button.is-sorted { color: var(--gate-blue) !important; }
+html[data-skin="gate"] .cs-exchanges-page .cs-sort-button [data-sort-arrow] { color: var(--gate-blue) !important; }
+html[data-skin="gate"] .cs-exchanges-page .exchange-logo-img.has-fallback::after {
+  color: #4f617b !important; background: #edf3fc !important;
+}
+html[data-skin="gate"] .cs-exchanges-page .cs-exchange-table tbody tr.is-selected {
+  background: #eef5ff !important; box-shadow: inset 2px 0 0 var(--gate-blue) !important;
+}
+html[data-skin="gate"] .cs-exchanges-page .cs-exchange-table tbody tr.is-selected .cs-exchange-link strong { color: var(--gate-blue) !important; }
+
+html[data-skin="gate"] .cs-exchanges-page .cs-daily-tag {
+  color: var(--gate-blue) !important; background: #edf4ff !important; border-color: #d5e3ff !important;
+}
+html[data-skin="gate"] .cs-exchanges-page .cs-daily-logo { background: #f5f8fd !important; border-color: var(--gate-line) !important; }
+html[data-skin="gate"] .cs-exchanges-page .cs-daily-identity span { color: var(--muted) !important; }
+html[data-skin="gate"] .cs-exchanges-page .cs-daily-performance { border-color: var(--gate-line) !important; }
+html[data-skin="gate"] .cs-exchanges-page .cs-daily-performance > span,
+html[data-skin="gate"] .cs-exchanges-page .cs-daily-performance small,
+html[data-skin="gate"] .cs-exchanges-page .cs-daily-foot { color: var(--muted) !important; }
+html[data-skin="gate"] .cs-exchanges-page .cs-daily-foot svg { color: var(--muted) !important; }
+html[data-skin="gate"] .cs-exchanges-page .cs-performance-track { background: #e6edf6 !important; }
+html[data-skin="gate"] .cs-exchanges-page .cs-daily-facts > div { border-bottom-color: var(--gate-line) !important; }
+html[data-skin="gate"] .cs-exchanges-page .cs-daily-facts dt { color: var(--muted) !important; }
+html[data-skin="gate"] .cs-exchanges-page .cs-daily-facts dd { color: var(--text) !important; }
+
+html[data-skin="gate"] .cs-exchanges-page .cs-info-callout {
+  color: #52627a !important; background: #f3f8ff !important; border-color: #dbe8fb !important;
+}
+html[data-skin="gate"] .cs-exchanges-page .cs-info-callout strong { color: #26364d !important; }
+html[data-skin="gate"] .cs-exchanges-page .cs-empty { color: var(--muted) !important; }
+html[data-skin="gate"] .cs-exchanges-page .cs-empty strong { color: var(--text) !important; }
+
+/* ---------- Loans: the six-cell summary strip still had an old #151515 fill ---------- */
+html[data-skin="gate"] .loan-rules-bar {
+  background: #fff !important;
+  border-color: var(--gate-line) !important;
+  box-shadow: 0 1px 2px rgba(11, 20, 36, .03), 0 10px 24px rgba(25, 48, 90, .03) !important;
+}
+html[data-skin="gate"] .loan-rules-bar > div { border-color: var(--gate-line) !important; }
+html[data-skin="gate"] .loan-rules-bar span { color: var(--muted) !important; }
+html[data-skin="gate"] .loan-rules-bar b { color: var(--text) !important; }
+html[data-skin="gate"] .loan-note { background: #fff5f6 !important; border-color: #f6d9dd !important; }
+html[data-skin="gate"] .loan-note b { color: #a23b48 !important; }
+html[data-skin="gate"] .loan-note p { color: #80616a !important; }
+
+/* ---------- Fixed-term lockup: hero, product tiers, orders & subscribe modal ---------- */
+html[data-skin="gate"] .lockup-hero {
+  border-color: #d8e4f3 !important;
+  background:
+    radial-gradient(circle at 89% 2%, rgba(47, 107, 255, .15), transparent 35%),
+    radial-gradient(circle at 58% 118%, rgba(47, 107, 255, .065), transparent 39%),
+    linear-gradient(128deg, #ffffff 0%, #f7faff 52%, #eef5ff 100%) !important;
+}
+html[data-skin="gate"] .lockup-hero::before {
+  border-color: rgba(47, 107, 255, .15) !important;
+  box-shadow: 0 0 0 42px rgba(47, 107, 255, .03), 0 0 0 92px rgba(47, 107, 255, .022) !important;
+}
+html[data-skin="gate"] .lockup-hero-copy p,
+html[data-skin="gate"] .lockup-hero-tags,
+html[data-skin="gate"] .lockup-balance > span,
+html[data-skin="gate"] .lockup-balance small,
+html[data-skin="gate"] .lockup-hero-mini > div > span,
+html[data-skin="gate"] .lockup-hero-mini small { color: var(--muted) !important; }
+html[data-skin="gate"] .lockup-hero-tags i { background: var(--gate-blue) !important; box-shadow: 0 0 0 3px rgba(47, 107, 255, .11) !important; }
+html[data-skin="gate"] .lockup-hero-panel {
+  background: rgba(242, 247, 255, .78) !important;
+  border-left-color: #dce7f6 !important;
+  border-top-color: #dce7f6 !important;
+}
+html[data-skin="gate"] .lockup-balance strong,
+html[data-skin="gate"] .lockup-hero-mini strong { color: var(--text) !important; }
+html[data-skin="gate"] .lockup-hero-mini { border-top-color: var(--gate-line) !important; }
+html[data-skin="gate"] .lockup-hero-mini strong.tone-positive { color: var(--positive) !important; }
+
+html[data-skin="gate"] .lockup-tier {
+  border-color: var(--gate-line) !important;
+  background: linear-gradient(177deg, #ffffff 0%, #f9fbff 100%) !important;
+  box-shadow: 0 1px 2px rgba(11, 20, 36, .03), 0 8px 22px rgba(25, 48, 90, .035) !important;
+}
+html[data-skin="gate"] .lockup-tier:hover {
+  border-color: #bcd2f7 !important;
+  background: linear-gradient(177deg, #ffffff 0%, #f3f8ff 100%) !important;
+  box-shadow: 0 10px 26px rgba(25, 65, 135, .09) !important;
+}
+html[data-skin="gate"] .lockup-tier-icon {
+  color: var(--tier-tone) !important;
+  border-color: color-mix(in srgb, var(--tier-tone) 24%, #e2e9f3) !important;
+  background: color-mix(in srgb, var(--tier-tone) 8%, #ffffff) !important;
+}
+html[data-skin="gate"] .lockup-tier-level,
+html[data-skin="gate"] .lockup-tier-rate strong { color: var(--tier-tone) !important; }
+html[data-skin="gate"] .lockup-tier-term > span,
+html[data-skin="gate"] .lockup-tier-term small,
+html[data-skin="gate"] .lockup-tier-rate div span,
+html[data-skin="gate"] .lockup-tier-rate em,
+html[data-skin="gate"] .lockup-tier-meta span,
+html[data-skin="gate"] .lockup-tier-meta small,
+html[data-skin="gate"] .lockup-tier-rule.is-fixed { color: var(--muted) !important; }
+html[data-skin="gate"] .lockup-tier-meta strong { color: #33445d !important; }
+html[data-skin="gate"] .lockup-tier-rate { border-bottom-color: var(--gate-line) !important; }
+html[data-skin="gate"] .lockup-tier-rule.is-redeemable { color: #087f64 !important; }
+html[data-skin="gate"] .lockup-rule-strip { color: var(--muted) !important; }
+html[data-skin="gate"] .lockup-rule-strip a { color: var(--gate-blue) !important; }
+html[data-skin="gate"] .lockup-rule-strip a:hover { color: #0b4de0 !important; }
+html[data-skin="gate"] .lockup-rule-strip svg { color: var(--muted) !important; }
+
+html[data-skin="gate"] .lockup-order {
+  border-color: var(--gate-line) !important; background: #ffffff !important;
+}
+html[data-skin="gate"] .lockup-order.is-redeemed { background: #f7faff !important; }
+html[data-skin="gate"] .lockup-order-head h3 { color: var(--text) !important; }
+html[data-skin="gate"] .lockup-order-id,
+html[data-skin="gate"] .lockup-order-values span,
+html[data-skin="gate"] .lockup-order-values small,
+html[data-skin="gate"] .lockup-progress-meta,
+html[data-skin="gate"] .lockup-hint { color: var(--muted) !important; }
+html[data-skin="gate"] .lockup-order-values strong { color: var(--text) !important; }
+html[data-skin="gate"] .lockup-order-values strong.tone-positive { color: var(--positive) !important; }
+html[data-skin="gate"] .lockup-progress .progress-track { background: #e7eef7 !important; }
+html[data-skin="gate"] .earn-disclaimer {
+  color: var(--muted) !important; background: #f5f8fd !important; border-color: var(--gate-line) !important;
+}
+
+/* These surfaces live in #modal-root, outside .exchange-view. */
+html[data-skin="gate"] .lockup-modal-terms,
+html[data-skin="gate"] .lockup-preview {
+  border-color: #e0e8f2 !important; background: #e0e8f2 !important;
+}
+html[data-skin="gate"] .lockup-modal-terms > div,
+html[data-skin="gate"] .lockup-preview > div { background: #f7faff !important; }
+html[data-skin="gate"] .lockup-modal-terms span,
+html[data-skin="gate"] .lockup-preview span,
+html[data-skin="gate"] .lockup-modal .earn-form-note,
+html[data-skin="gate"] .lockup-modal .earn-form-tools { color: var(--muted) !important; }
+html[data-skin="gate"] .lockup-modal-terms strong,
+html[data-skin="gate"] .lockup-preview > div:first-child strong { color: var(--tier-tone) !important; }
+html[data-skin="gate"] .lockup-preview strong { color: var(--text) !important; }
+html[data-skin="gate"] .lockup-preview > div:last-child strong { color: var(--text) !important; }
+html[data-skin="gate"] .lockup-modal .earn-form-tools > span {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px;
+}
+html[data-skin="gate"] .lockup-modal .earn-form-tools .text-button {
+  color: var(--gate-blue) !important; font-weight: 600;
+}
+
+/* ---------- Ledger: the four summary cards and filter bar ---------- */
+html[data-skin="gate"] .ledger-stat {
+  border-color: var(--gate-line) !important;
+  border-radius: 14px !important;
+  background: #ffffff !important;
+  box-shadow: 0 1px 2px rgba(11, 20, 36, .03), 0 10px 24px rgba(25, 48, 90, .03) !important;
+}
+html[data-skin="gate"] .ledger-stat-icon { color: var(--gate-blue) !important; background: #edf4ff !important; }
+html[data-skin="gate"] .ledger-stat > span:not(.ledger-stat-icon),
+html[data-skin="gate"] .ledger-stat > small,
+html[data-skin="gate"] .ledger-stat > p { color: var(--muted) !important; }
+html[data-skin="gate"] .ledger-stat > strong { color: var(--text) !important; }
+html[data-skin="gate"] .ledger-stat > strong.tone-positive { color: var(--positive) !important; }
+html[data-skin="gate"] .ledger-stat > strong.tone-negative { color: var(--negative) !important; }
+html[data-skin="gate"] .ledger-filters {
+  background: #f4f7fc !important; border-color: var(--gate-line) !important;
+}
+html[data-skin="gate"] .ledger-filter { color: var(--muted) !important; }
+html[data-skin="gate"] .ledger-filter span { color: #6f7d91 !important; background: #e8eef7 !important; }
+html[data-skin="gate"] .ledger-filter:hover { color: var(--text) !important; background: #e9f1fc !important; }
+html[data-skin="gate"] .ledger-filter.is-active { color: var(--gate-blue) !important; background: #e3edff !important; }
+html[data-skin="gate"] .ledger-filter.is-active span { color: var(--gate-blue) !important; background: #d3e2ff !important; }
+html[data-skin="gate"] .ledger-row { border-top-color: var(--gate-line) !important; }
+html[data-skin="gate"] .ledger-row:hover { background: #f7faff !important; }
+
+/* ---------- Portfolio allocation donut and the swap coin selector ---------- */
+html[data-skin="gate"] .portfolio-hero {
+  border-color: var(--gate-line) !important;
+  background:
+    radial-gradient(ellipse at 8% 10%, rgba(47, 107, 255, .08), transparent 48%),
+    linear-gradient(130deg, #ffffff 0%, #f8fbff 62%, #eff6ff 100%) !important;
+}
+html[data-skin="gate"] .donut-hole {
+  background: #f5f8fd !important;
+  box-shadow: inset 0 0 0 1px #dde6f2 !important;
+}
+html[data-skin="gate"] .donut-hole span,
+html[data-skin="gate"] .donut-hole small { color: var(--muted) !important; }
+html[data-skin="gate"] .donut-hole strong { color: var(--text) !important; }
+html[data-skin="gate"] .swap-select {
+  background: #f6f8fc !important;
+  border-color: var(--gate-line) !important;
+  border-radius: 8px !important;
+}
+html[data-skin="gate"] .swap-select select { color: var(--text) !important; }
+html[data-skin="gate"] .swap-flip {
+  border-color: #ffffff !important;
+  color: var(--gate-blue) !important;
+  background: #eef4ff !important;
+  box-shadow: 0 3px 12px rgba(18, 52, 110, .12) !important;
+}
+html[data-skin="gate"] .swap-flip:hover {
+  color: #ffffff !important;
+  background: var(--gate-blue) !important;
+}
+
+/* ---------- Mobile: preserve the original responsive geometry ---------- */
+@media (max-width: 700px) {
+  html[data-skin="gate"] .cs-exchanges-page .cs-exchange-metrics { border-color: var(--gate-line) !important; }
+  html[data-skin="gate"] .cs-exchanges-page .cs-metric { border-color: var(--gate-line) !important; }
+  html[data-skin="gate"] .cs-exchanges-page .cs-daily-highlight { color: var(--muted) !important; }
+  html[data-skin="gate"] .loan-rules-bar > div { border-color: var(--gate-line) !important; }
+}
+
+/* Official browser-install entry points on the public landing page. */
+html[data-skin="gate"] a.landing-header-install {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+  cursor: pointer;
+}
+html[data-skin="gate"] a.landing-header-install::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--gate-lime, #b9ff39);
+}
+html[data-skin="gate"] a.landing-header-install:hover { background: rgba(123, 170, 255, .09); }
+html[data-skin="gate"] .landing-footer-links a.landing-nav-link { text-decoration: none; cursor: pointer; }
+
+/* ---------- Lumen's own market tape (no third-party widget) ---------- */
+html[data-skin="gate"] .market-ribbon {
+  display: block !important;
+  min-height: 42px !important;
+  padding: 0 !important;
+  background: #ffffff !important;
+  border-bottom: 1px solid #e8edf4 !important;
+  box-shadow: 0 1px 0 rgba(13, 35, 70, .02);
+}
+html[data-skin="gate"] .market-ribbon .ribbon-fallback {
+  display: flex !important;
+  align-items: center;
+  width: 100%;
+  min-height: 42px;
+  gap: 0;
+  padding: 0 clamp(14px, 2.3vw, 32px);
+}
+html[data-skin="gate"] .market-ribbon .ribbon-caption {
+  flex: none;
+  min-height: 16px;
+  margin-right: 18px;
+  padding-right: 18px;
+  border-right: 1px solid #e6ebf2;
+  color: #51647e !important;
+  font-size: .58rem;
+  font-weight: 700;
+  letter-spacing: .12em;
+  white-space: nowrap;
+}
+html[data-skin="gate"] .market-ribbon .ribbon-caption svg { color: var(--gate-blue); }
+html[data-skin="gate"] .market-ribbon .ribbon-viewport {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 24px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 24px), transparent 100%);
+}
+html[data-skin="gate"] .market-ribbon .ribbon-track {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start !important;
+  width: max-content;
+  gap: 0 !important;
+  white-space: nowrap;
+  will-change: transform;
+  animation: lumen-tape-scroll var(--ribbon-duration, 46s) linear infinite;
+}
+html[data-skin="gate"] .ribbon-group {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 25px;
+  padding-right: 25px;
+}
+html[data-skin="gate"] .ribbon-quote-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  text-decoration: none;
+  color: #0b0f17;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: color .16s ease, background .16s ease;
+}
+html[data-skin="gate"] .ribbon-quote-link:hover,
+html[data-skin="gate"] .ribbon-quote-link:focus-visible {
+  color: var(--gate-blue);
+  outline: none;
+  background: #f3f7ff;
+}
+html[data-skin="gate"] .ribbon-quote-link:hover b,
+html[data-skin="gate"] .ribbon-quote-link:hover .mono,
+html[data-skin="gate"] .ribbon-quote-link:focus-visible b,
+html[data-skin="gate"] .ribbon-quote-link:focus-visible .mono { color: var(--gate-blue) !important; }
+html[data-skin="gate"] .ribbon-quote-coin { display: inline-flex; flex: none; width: 21px; height: 21px; }
+html[data-skin="gate"] .ribbon-quote-coin .coin-mark { width: 21px; height: 21px; font-size: .42rem; }
+html[data-skin="gate"] .ribbon-quote-coin .coin-mark img { width: 21px; height: 21px; }
+html[data-skin="gate"] .ribbon-quote-link b { font-size: .68rem; line-height: 1; }
+html[data-skin="gate"] .ribbon-quote-link b small { font-size: .61em; color: #7d8ca0 !important; }
+html[data-skin="gate"] .ribbon-quote-link .mono { font-size: .68rem; font-variant-numeric: tabular-nums; }
+html[data-skin="gate"] .ribbon-quote-link em { min-width: 44px; font-size: .66rem; font-variant-numeric: tabular-nums; }
+html[data-skin="gate"] .ribbon-quote-link em.tone-positive { color: #e5485b !important; }
+html[data-skin="gate"] .ribbon-quote-link em.tone-negative { color: #078f6c !important; }
+html[data-skin="gate"] .ribbon-quote-link em.tone-flat { color: #63758d !important; }
+html[data-skin="gate"] .ribbon-empty { padding: 8px 0; color: #63758d; font-size: .66rem; }
+html[data-skin="gate"] .market-ribbon .ribbon-viewport:hover .ribbon-track,
+html[data-skin="gate"] .market-ribbon .ribbon-viewport:focus-within .ribbon-track { animation-play-state: paused; }
+html[data-skin="gate"] .ribbon-quote-link:focus-visible { box-shadow: 0 0 0 2px rgba(35, 92, 255, .34); }
+@keyframes lumen-tape-scroll {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+@media (max-width: 960px) {
+  html[data-skin="gate"] .market-ribbon .ribbon-caption { margin-right: 12px; padding-right: 12px; }
+  html[data-skin="gate"] .ribbon-group { gap: 20px; padding-right: 20px; }
+}
+@media (max-width: 700px) {
+  html[data-skin="gate"] .market-ribbon { min-height: 38px !important; }
+  html[data-skin="gate"] .market-ribbon .ribbon-fallback { min-height: 38px; padding: 0 12px; }
+  html[data-skin="gate"] .market-ribbon .ribbon-caption { margin-right: 10px; padding-right: 10px; }
+  html[data-skin="gate"] .ribbon-quote-link { min-height: 29px; gap: 5px; }
+  html[data-skin="gate"] .ribbon-quote-link b { font-size: .64rem; }
+  html[data-skin="gate"] .ribbon-quote-link .mono { font-size: .64rem; }
+  html[data-skin="gate"] .ribbon-quote-link em { font-size: .62rem; }
+  html[data-skin="gate"] .ribbon-quote-coin, html[data-skin="gate"] .ribbon-quote-coin .coin-mark { width: 18px; height: 18px; }
+  html[data-skin="gate"] .ribbon-quote-coin .coin-mark img { width: 18px; height: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-skin="gate"] .market-ribbon .ribbon-track { animation: none !important; transform: none !important; }
+  html[data-skin="gate"] .market-ribbon .ribbon-viewport { overflow-x: auto; mask-image: none; -webkit-mask-image: none; }
+  html[data-skin="gate"] .ribbon-group[aria-hidden="true"] { display: none !important; }
+}

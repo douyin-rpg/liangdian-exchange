@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN" data-admin-skin="gate">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="color-scheme" content="light">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="description" content="Lumen Exchange 管理后台：角色权限隔离、用户状态管理、平台概览与不可篡改的审计事件。">
+  <title>Lumen Admin · 运营控制台</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/admin.css">
+  <link rel="stylesheet" href="/admin-extras.css">
+  <link rel="stylesheet" href="/admin-products.css">
+  <link rel="stylesheet" href="/admin-gate.css">
+  <link rel="stylesheet" href="/admin-support.css">
+  <script type="module" src="/admin.js"></script>
+</head>
+<body>
+  <div id="admin-app">
+    <div class="admin-boot" role="status" aria-live="polite">
+      <div class="boot-mark">L</div>
+      <p class="boot-kicker">LUMEN ADMIN</p>
+      <p class="boot-text">正在校验后台会话…</p>
+    </div>
+  </div>
+  <div id="admin-modal-root"></div>
+  <div id="admin-toast-root" class="admin-toast-root" aria-live="polite" aria-atomic="false"></div>
+  <noscript>
+    <div class="admin-boot">
+      <div class="boot-mark">L</div>
+      <h1>需要启用 JavaScript</h1>
+      <p class="boot-text">管理后台需要 JavaScript 才能验证管理员会话。</p>
+    </div>
+  </noscript>
+</body>
+</html>

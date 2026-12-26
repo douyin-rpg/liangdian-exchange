@@ -1,0 +1,39 @@
+{
+  "name": "lumen-sandbox",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Lumen Exchange: public market data, KYC accounts, tiered referral rebates, USDT TRC20/ERC20 on-chain wallet, spot trading, swaps, USDT-margined contracts, trading bots, crypto loans, lock-up products, portfolio analytics, browser-installable PWA, live customer support and an audited admin console.",
+  "engines": {
+    "node": ">=22.5"
+  },
+  "scripts": {
+    "start": "node server/src/index.js",
+    "test": "node --test server/test/api.test.js server/test/admin.test.js server/test/funding.test.js server/test/account.test.js server/test/chain-wallet.test.js server/test/advanced.test.js server/test/coin-media.test.js server/test/market-realtime.test.js server/test/analytics.test.js server/test/trading-advanced.test.js server/test/bots.test.js",
+    "account:e2e": "node scripts/e2e-account.mjs",
+    "onchain:e2e": "node scripts/e2e-onchain.mjs",
+    "trading:smoke": "node scripts/trading-smoke.mjs",
+    "gate-auth:smoke": "node scripts/gate-auth-markets-smoke.mjs",
+    "contract-live:smoke": "node scripts/contract-live-smoke.mjs",
+    "landing:motion": "node scripts/landing-motion-smoke.mjs",
+    "chart:smoke": "node scripts/chart-interaction-smoke.mjs",
+    "pwa:smoke": "node scripts/pwa-smoke.mjs",
+    "pwa:offline": "node scripts/pwa-offline-check.mjs",
+    "support:api": "node scripts/support-api-smoke.mjs",
+    "support:ui": "node scripts/support-ui-smoke.mjs",
+    "analytics:ui": "node scripts/analytics-ui-smoke.mjs",
+    "returns:ui": "node scripts/returns-ui-smoke.mjs",
+    "returns:mobile": "node scripts/returns-mobile-contract-smoke.mjs",
+    "returns:i18n": "node scripts/returns-i18n-check.mjs",
+    "binance:ui": "node scripts/binance-ui.mjs",
+    "binance:trade": "node scripts/binance-trade.mjs",
+    "terminal:pro": "node scripts/terminal-pro-smoke.mjs",
+    "feedback:ui": "node scripts/feedback-ui-smoke.mjs",
+    "feedback:i18n": "node scripts/feedback-i18n-check.mjs",
+    "bots:ui": "node scripts/bots-ui-smoke.mjs",
+    "bots:i18n": "node scripts/bots-i18n-check.mjs",
+    "legacy:e2e": "node scripts/e2e.mjs",
+    "legacy:admin-e2e": "node scripts/admin-e2e.mjs",
+    "reset": "node server/src/reset.js"
+  }
+}

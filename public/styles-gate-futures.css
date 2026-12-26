@@ -1,0 +1,272 @@
+/* Gate-inspired USDT perpetual futures terminal.
+   The DOM in views/contracts.js keeps its functional hooks and is assembled
+   into this terminal after rendering. */
+
+html[data-skin="gate"] .contracts-page-pro.futures-gate-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  --gf-line: #e4eaf2;
+  --gf-soft: #f6f8fc;
+  --gf-ink: #101b2c;
+  --gf-muted: #748196;
+  --gf-up: #e5485b;
+  --gf-down: #0b9f78;
+}
+html[data-skin="gate"] .futures-gate-page > .page-heading-row { display: none !important; }
+html[data-skin="gate"] .futures-gate-page .gf-visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);
+  clip-path: inset(50%); white-space: nowrap;
+}
+html[data-skin="gate"] .futures-gate-page .panel {
+  border: 1px solid var(--gf-line) !important;
+  border-radius: 12px !important;
+  background: #fff !important;
+  box-shadow: 0 2px 8px rgba(21, 39, 67, .035) !important;
+}
+
+/* ---------- Top quote strip ---------- */
+html[data-skin="gate"] .gf-future-quote {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  padding: 11px 16px;
+  border: 1px solid var(--gf-line);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(21, 39, 67, .035);
+}
+html[data-skin="gate"] .gf-fq-main { display: flex; align-items: center; gap: 9px; flex: 0 0 auto; }
+html[data-skin="gate"] .gf-fq-coin .coin-mark { width: 37px; height: 37px; flex: none; margin: 0; }
+html[data-skin="gate"] .gf-fq-copy { min-width: 0; }
+html[data-skin="gate"] .gf-fq-name { display: flex; align-items: center; gap: 5px; }
+html[data-skin="gate"] .gf-fq-name strong { color: var(--gf-ink); font-family: var(--num); font-size: 1.03rem; font-weight: 700; }
+html[data-skin="gate"] .gf-fq-perp,
+html[data-skin="gate"] .gf-fq-mode { padding: 1px 5px; border: 1px solid #dfe6ef; border-radius: 4px; color: #6d7a8d; font-size: .49rem; line-height: 1.5; }
+html[data-skin="gate"] .gf-fq-mode { color: #1d56d8; border-color: #cddbfc; background: #f1f6ff; }
+html[data-skin="gate"] .gf-fq-copy > small { display: block; margin-top: 2px; color: #8793a5; font-size: .57rem; white-space: nowrap; }
+html[data-skin="gate"] .gf-fq-price { display: flex; align-items: baseline; gap: 7px; flex: 0 0 auto; }
+html[data-skin="gate"] .gf-fq-price strong { color: var(--gf-up); font-family: var(--num); font-size: 1.66rem; font-weight: 650; line-height: 1; letter-spacing: -.02em; }
+html[data-skin="gate"] .gf-fq-price > span { font-family: var(--num); font-size: .68rem; font-weight: 600; }
+html[data-skin="gate"] .gf-fq-price > span.positive { color: var(--gf-up); }
+html[data-skin="gate"] .gf-fq-price > span.negative { color: var(--gf-down); }
+html[data-skin="gate"] .gf-fq-stats { display: grid; grid-template-columns: repeat(5, minmax(70px, auto)); gap: 2px 24px; flex: 1 1 380px; justify-content: end; margin: 0; padding: 0; }
+html[data-skin="gate"] .gf-fq-stats > div { display: flex; flex-direction: column; gap: 2px; }
+html[data-skin="gate"] .gf-fq-stats dt { color: var(--gf-muted); font-size: .55rem; white-space: nowrap; }
+html[data-skin="gate"] .gf-fq-stats dd { margin: 0; color: #21304a; font-family: var(--num); font-size: .66rem; font-weight: 550; white-space: nowrap; }
+html[data-skin="gate"] .gf-fq-stats dd.positive { color: var(--gf-up) !important; }
+html[data-skin="gate"] .gf-fq-stats dd.negative { color: var(--gf-down) !important; }
+
+/* Compact the market picker and account summary below the quote strip. */
+html[data-skin="gate"] .futures-gate-page > .contract-market-ribbon { padding: 7px 11px !important; border-color: var(--gf-line) !important; background: #fff !important; }
+html[data-skin="gate"] .futures-gate-page > .contract-market-ribbon .contract-ribbon-label { color: #7e8a9d; }
+html[data-skin="gate"] .futures-gate-page > .contract-stats-pro { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 8px !important; }
+html[data-skin="gate"] .futures-gate-page > .contract-stats-pro .contract-stat { min-height: 76px !important; gap: 9px !important; padding: 11px 14px !important; background: #fff !important; }
+html[data-skin="gate"] .futures-gate-page > .contract-stats-pro .contract-stat-icon { width: 28px !important; height: 28px !important; border-radius: 8px !important; }
+html[data-skin="gate"] .futures-gate-page > .contract-stats-pro .contract-stat strong { margin-top: 2px !important; font-size: 1.05rem !important; }
+html[data-skin="gate"] .futures-gate-page > .contract-stats-pro .contract-stat p { display: none; }
+html[data-skin="gate"] .futures-gate-page > .contract-stats-pro .contract-stat.contract-stat-roe p { display: block !important; margin: 2px 0 0; color: #7d8ba0; font-size: .52rem; line-height: 1.45; }
+html[data-skin="gate"] .futures-gate-page > .contract-stats-pro .contract-stat-roe strong.positive { color: var(--gf-up) !important; }
+html[data-skin="gate"] .futures-gate-page > .contract-stats-pro .contract-stat-roe strong.negative { color: var(--gf-down) !important; }
+html[data-skin="gate"] .futures-gate-page .contract-balance-notice { padding: 10px 13px; border-radius: 9px; background: #fff7ec !important; }
+
+/* ---------- Chart · order book · ticket ---------- */
+html[data-skin="gate"] .gf-futures-terminal {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) 270px 310px !important;
+  gap: 10px !important;
+  align-items: start !important;
+}
+html[data-skin="gate"] .gf-futures-terminal > .contract-chart-panel-pro {
+  grid-column: 1 !important; order: 1;
+  min-width: 0; padding: 12px 14px 8px !important; overflow: hidden;
+  border: 1px solid var(--gf-line) !important; border-radius: 12px !important; background: #fff !important;
+}
+html[data-skin="gate"] .gf-futures-terminal > .contract-orderbook-panel {
+  grid-column: 2 !important; order: 2;
+  min-width: 0; padding: 12px 12px 9px !important;
+  border: 1px solid var(--gf-line) !important; border-radius: 12px !important; background: #fff !important;
+}
+html[data-skin="gate"] .gf-futures-terminal > .contract-ticket-pro {
+  grid-column: 3 !important; order: 3;
+  min-width: 0; padding: 12px 14px 12px !important;
+  border: 1px solid var(--gf-line) !important; border-radius: 12px !important;
+  background: #fff !important;
+}
+html[data-skin="gate"] .gf-futures-terminal .contract-chart-head { gap: 6px 12px; }
+html[data-skin="gate"] .gf-futures-terminal .contract-chart-head .eyebrow { display: none; }
+html[data-skin="gate"] .gf-futures-terminal .contract-chart-head h2 { margin: 0 0 3px; font-size: .91rem; }
+html[data-skin="gate"] .gf-futures-terminal .contract-chart-head p { font-size: .58rem; }
+html[data-skin="gate"] .gf-futures-terminal .contract-chart-kpis { gap: 18px; }
+html[data-skin="gate"] .gf-futures-terminal .contract-chart-kpis b { font-size: .65rem; }
+html[data-skin="gate"] .gf-futures-terminal .contract-chart-stage {
+  margin-top: 8px !important; border: 0 !important; border-radius: 0 !important; background: #fff !important;
+}
+html[data-skin="gate"] .gf-futures-terminal .contract-chart-stage .pro-chart { padding-top: 0; background: #fff !important; }
+html[data-skin="gate"] .gf-futures-terminal .contract-chart-caption { padding: 8px 1px 0; color: #758398; font-size: .55rem; }
+html[data-skin="gate"] .gf-futures-terminal .contract-orderbook-panel .panel-head { margin-bottom: 7px; }
+html[data-skin="gate"] .gf-futures-terminal .contract-orderbook-panel .panel-head h2 { font-size: .9rem; }
+html[data-skin="gate"] .gf-futures-terminal .contract-book-note { display: none; }
+html[data-skin="gate"] .gf-futures-terminal .contract-book-row { font-size: .58rem; }
+html[data-skin="gate"] .gf-futures-terminal .contract-ticket-head { margin-bottom: 10px; padding-bottom: 10px; gap: 8px; }
+html[data-skin="gate"] .gf-futures-terminal .contract-ticket-head .contract-symbol-line > b { font-size: .92rem; }
+html[data-skin="gate"] .gf-futures-terminal .contract-ticket-head .contract-symbol-coin .coin-mark { width: 28px; height: 28px; }
+html[data-skin="gate"] .gf-futures-terminal .contract-ticket-head .contract-live-quote b { font-size: 1.25rem; }
+html[data-skin="gate"] .gf-futures-terminal .contract-ticket-pro .field { margin-bottom: 9px; }
+html[data-skin="gate"] .gf-futures-terminal .contract-ticket-pro .contract-field-row { grid-template-columns: 1fr !important; gap: 2px; }
+html[data-skin="gate"] .gf-futures-terminal .contract-ticket-pro .contract-estimate.contract-estimate-pro { margin: 10px 0; grid-template-columns: 1fr 1fr; }
+html[data-skin="gate"] .gf-futures-terminal .contract-ticket-pro .contract-estimate-pro > div { padding: 8px 8px; }
+html[data-skin="gate"] .gf-futures-terminal .contract-ticket-pro .contract-protection-fields { gap: 8px; }
+html[data-skin="gate"] .gf-futures-terminal .contract-ticket-pro .contract-submit-pro { min-height: 42px; font-size: .73rem; }
+html[data-skin="gate"] .gf-futures-terminal .contract-ticket-pro .swap-footnote { font-size: .54rem; line-height: 1.5; }
+html[data-skin="gate"] .gf-futures-terminal .contract-ticket-pro .btn-buy { background: var(--gf-up) !important; border-color: var(--gf-up) !important; color: #fff !important; }
+html[data-skin="gate"] .gf-futures-terminal .contract-ticket-pro .btn-sell { background: var(--gf-down) !important; border-color: var(--gf-down) !important; color: #fff !important; }
+html[data-skin="gate"] .gf-futures-terminal .contract-ticket-pro .side-switch-btn.active[data-contract-side="long"] { color: #c62f43 !important; background: #fff0f2 !important; }
+html[data-skin="gate"] .gf-futures-terminal .contract-ticket-pro .side-switch-btn.active[data-contract-side="short"] { color: #087e60 !important; background: #edfaf5 !important; }
+html[data-skin="gate"] .gf-futures-terminal .contract-ticket-pro .contract-estimate-pro b.negative { color: var(--gf-down) !important; }
+html[data-skin="gate"] .gf-futures-terminal .contract-ticket-pro .contract-quick.active { color: var(--gate-blue) !important; border-color: #b7ccff !important; background: #eef4ff !important; }
+
+/* Gate's Chinese market palette inside the futures chart too. */
+html[data-skin="gate"] .gf-futures-terminal .contract-chart-panel-pro .pro-chart-svg .pro-body.is-up,
+html[data-skin="gate"] .gf-futures-terminal .contract-chart-panel-pro .pro-chart-svg .pro-volume.is-up { fill: var(--gf-up) !important; }
+html[data-skin="gate"] .gf-futures-terminal .contract-chart-panel-pro .pro-chart-svg .pro-body.is-down,
+html[data-skin="gate"] .gf-futures-terminal .contract-chart-panel-pro .pro-chart-svg .pro-volume.is-down { fill: var(--gf-down) !important; }
+html[data-skin="gate"] .gf-futures-terminal .contract-chart-panel-pro .pro-chart-svg .pro-wick.is-up { stroke: var(--gf-up) !important; }
+html[data-skin="gate"] .gf-futures-terminal .contract-chart-panel-pro .pro-chart-svg .pro-wick.is-down { stroke: var(--gf-down) !important; }
+html[data-skin="gate"] .gf-futures-terminal .contract-chart-panel-pro .pro-chart-legend .up { color: var(--gf-up) !important; }
+html[data-skin="gate"] .gf-futures-terminal .contract-chart-panel-pro .pro-chart-legend .down { color: var(--gf-down) !important; }
+html[data-skin="gate"] .gf-futures-terminal .contract-chart-panel-pro .pro-chart-price-tag { background: var(--gf-up) !important; color: #fff !important; }
+
+/* ---------- Transfer / risk tools below the terminal ---------- */
+html[data-skin="gate"] .gf-futures-tools { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+html[data-skin="gate"] .gf-futures-tools > .contract-side-stack { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px !important; }
+html[data-skin="gate"] .gf-futures-tools .contract-transfer-pro,
+html[data-skin="gate"] .gf-futures-tools .contract-risk-guide {
+  display: block !important; min-width: 0; padding: 13px 16px !important;
+  border: 1px solid var(--gf-line) !important; border-radius: 12px !important;
+  background: #fff !important; color: var(--gf-ink) !important;
+}
+html[data-skin="gate"] .gf-futures-tools .contract-risk-guide > p { margin-bottom: 6px; font-size: .62rem; }
+html[data-skin="gate"] .gf-futures-tools .contract-risk-formula { padding: 6px 0; }
+html[data-skin="gate"] .gf-futures-tools .contract-transfer-pro .panel-head { margin-bottom: 5px; }
+html[data-skin="gate"] .gf-futures-tools .contract-transfer-pro p { margin-top: 0; font-size: .59rem; }
+
+/* ---------- Bottom activity tabs ---------- */
+html[data-skin="gate"] .gf-futures-activity { padding: 0 !important; overflow: hidden; }
+html[data-skin="gate"] .gf-activity-tabs {
+  display: flex; align-items: center; gap: 21px; min-height: 43px; padding: 0 16px;
+  border-bottom: 1px solid var(--gf-line); overflow-x: auto; scrollbar-width: none;
+}
+html[data-skin="gate"] .gf-activity-tabs::-webkit-scrollbar { display: none; }
+html[data-skin="gate"] .gf-activity-tabs button {
+  position: relative; display: inline-flex; align-items: center; gap: 4px; flex: none;
+  height: 43px; padding: 0; border: 0; background: transparent;
+  color: #6c7b90 !important; font-size: .69rem; font-weight: 550; white-space: nowrap;
+}
+html[data-skin="gate"] .gf-activity-tabs button.is-active { color: #111c2d !important; font-weight: 700; }
+html[data-skin="gate"] .gf-activity-tabs button.is-active::after {
+  content: ""; position: absolute; right: 0; bottom: -1px; left: 0; height: 2px; border-radius: 2px; background: var(--gate-blue);
+}
+html[data-skin="gate"] .gf-activity-tabs button span { min-width: 17px; padding: 0 4px; border-radius: 5px; color: #5c6e85 !important; background: #eef2f8; font-family: var(--num); font-size: .52rem; line-height: 17px; text-align: center; }
+html[data-skin="gate"] .gf-activity-hint { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; color: #8996a8; font-size: .54rem; white-space: nowrap; }
+html[data-skin="gate"] .gf-activity-pane[hidden] { display: none !important; }
+html[data-skin="gate"] .gf-futures-activity .contract-positions-panel,
+html[data-skin="gate"] .gf-futures-activity .contract-history-panel {
+  border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; padding: 15px 16px 8px !important;
+}
+html[data-skin="gate"] .gf-futures-activity .contract-positions-panel .eyebrow,
+html[data-skin="gate"] .gf-futures-activity .contract-history-panel .eyebrow { display: none; }
+html[data-skin="gate"] .gf-futures-activity .contract-positions-panel h2,
+html[data-skin="gate"] .gf-futures-activity .contract-history-panel h2 { margin-top: 0; font-size: .91rem; }
+html[data-skin="gate"] .gf-futures-activity .contract-position-pro { border: 1px solid #e6ecf3 !important; background: #fbfcfe !important; }
+html[data-skin="gate"] .gf-futures-activity .contract-risk-panel { background: #f5f8fc; }
+html[data-skin="gate"] .gf-futures-activity .contract-risk-head b { color: #22324a; }
+html[data-skin="gate"] .gf-futures-activity .contract-risk-head b.negative { color: var(--gf-down); }
+html[data-skin="gate"] .gf-futures-activity .contract-risk-formula b { color: #26364e; }
+html[data-skin="gate"] .gf-futures-activity .contract-history-table th { background: #f7f9fc !important; }
+
+html[data-skin="gate"] .gf-activity-empty { display: flex; min-height: 150px; flex-direction: column; align-items: center; justify-content: center; gap: 7px; color: #7e8c9f; font-size: .63rem; }
+html[data-skin="gate"] .gf-activity-empty svg { color: #96a5b9; }
+html[data-skin="gate"] .gf-activity-empty b { color: #2a3a52; font-size: .72rem; font-weight: 600; }
+html[data-skin="gate"] .gf-ledger-list { display: grid; gap: 0; padding: 5px 0 9px; }
+html[data-skin="gate"] .gf-ledger-row { display: grid; grid-template-columns: 142px 150px minmax(0, 1fr); align-items: center; gap: 12px; padding: 9px 2px; border-bottom: 1px solid #edf1f6; color: #718196; font-size: .61rem; }
+html[data-skin="gate"] .gf-ledger-row b { font-family: var(--num); font-size: .67rem; text-align: right; }
+html[data-skin="gate"] .gf-ledger-row b.positive { color: var(--gf-up); }
+html[data-skin="gate"] .gf-ledger-row b.negative { color: var(--gf-down); }
+html[data-skin="gate"] .gf-ledger-kind { color: #293a52; }
+
+/* ---------- Strategy lab cards ---------- */
+html[data-skin="gate"] .gf-bots-intro { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px 12px; border-bottom: 1px solid #edf1f6; }
+html[data-skin="gate"] .gf-bots-intro > div { display: flex; align-items: center; gap: 9px; min-width: 0; }
+html[data-skin="gate"] .gf-bots-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; color: var(--gate-blue); background: #edf4ff; }
+html[data-skin="gate"] .gf-bots-intro > div > span:last-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+html[data-skin="gate"] .gf-bots-intro b { color: #18283f; font-size: .78rem; }
+html[data-skin="gate"] .gf-bots-intro small { color: #7f8da1; font-size: .57rem; }
+html[data-skin="gate"] .gf-bots-badge { padding: 3px 7px; border: 1px solid #cbd9fb; border-radius: 99px; color: #1f56d6 !important; background: #f2f6ff; font-size: .52rem; white-space: nowrap; }
+html[data-skin="gate"] .gf-bots-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; padding: 12px 16px 5px; }
+html[data-skin="gate"] .gf-bot-card { display: flex; align-items: center; gap: 8px; padding: 10px; border: 1px solid #e5ebf2; border-radius: 10px; background: #fff; }
+html[data-skin="gate"] .gf-bot-ico { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 9px; color: var(--gate-blue); background: #f1f6ff; }
+html[data-skin="gate"] .gf-bot-card > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+html[data-skin="gate"] .gf-bot-card b { color: #18283f; font-size: .68rem; }
+html[data-skin="gate"] .gf-bot-card small { color: #7f8da1; font-size: .52rem; line-height: 1.4; }
+html[data-skin="gate"] .gf-bot-meta { margin-left: auto; align-self: flex-start; padding: 1px 5px; border-radius: 4px; color: #5e7193; background: #f2f5fa; font-size: .48rem; white-space: nowrap; }
+html[data-skin="gate"] .gf-bots-note { display: flex; align-items: flex-start; gap: 5px; margin: 0; padding: 4px 16px 13px; color: #8996a8; font-size: .54rem; line-height: 1.55; }
+html[data-skin="gate"] .gf-bots-note svg { flex: none; margin-top: 1px; color: #7187a6; }
+
+@media (max-width: 1220px) {
+  html[data-skin="gate"] .gf-futures-terminal { grid-template-columns: minmax(0, 1fr) 260px !important; }
+  html[data-skin="gate"] .gf-futures-terminal > .contract-ticket-pro { grid-column: 1 / -1 !important; order: 4; }
+  html[data-skin="gate"] .gf-futures-terminal > .contract-ticket-pro .contract-field-row { grid-template-columns: 1fr 1fr !important; }
+  html[data-skin="gate"] .gf-futures-terminal > .contract-ticket-pro .contract-estimate.contract-estimate-pro { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  html[data-skin="gate"] .gf-bots-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 980px) and (min-width: 761px) {
+  html[data-skin="gate"] .futures-gate-page > .contract-stats-pro { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+}
+@media (max-width: 760px) {
+  html[data-skin="gate"] .contracts-page-pro.futures-gate-page { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 9px !important; }
+  /* Old <=700px rules in styles-pro.css assign order 1..10 to a different
+     DOM layout. Re-declare the whole mobile stack in the new reading order. */
+  /* Keep the market header + chart above the fold, like Gate's mobile page.
+     Account overview cards follow the terminal instead of pushing the chart down. */
+  html[data-skin="gate"] .futures-gate-page > .gf-future-quote { order: 1 !important; }
+  html[data-skin="gate"] .futures-gate-page > .gf-futures-terminal { order: 2 !important; }
+  html[data-skin="gate"] .futures-gate-page > .gf-futures-tools { order: 3 !important; }
+  html[data-skin="gate"] .futures-gate-page > .gf-futures-activity { order: 4 !important; }
+  html[data-skin="gate"] .futures-gate-page > .contract-stats-pro { order: 5 !important; }
+  html[data-skin="gate"] .futures-gate-page > .contract-market-ribbon { order: 6 !important; }
+  html[data-skin="gate"] .futures-gate-page > .contract-balance-notice { order: 7 !important; }
+  html[data-skin="gate"] .gf-future-quote { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; padding: 10px 12px; }
+  html[data-skin="gate"] .gf-fq-main { grid-column: 1; }
+  html[data-skin="gate"] .gf-fq-price { grid-column: 2; align-self: center; }
+  html[data-skin="gate"] .gf-fq-price strong { font-size: 1.38rem; }
+  html[data-skin="gate"] .gf-fq-stats { grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 13px; padding-top: 8px; border-top: 1px solid #edf1f6; }
+  html[data-skin="gate"] .gf-fq-stats > div:nth-child(n+4) { display: none; }
+  html[data-skin="gate"] .futures-gate-page > .contract-market-ribbon { padding: 6px 8px !important; }
+  html[data-skin="gate"] .futures-gate-page > .contract-stats-pro { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 7px !important; }
+  html[data-skin="gate"] .futures-gate-page > .contract-stats-pro .contract-stat { min-height: 64px !important; padding: 9px 11px !important; }
+  html[data-skin="gate"] .futures-gate-page > .contract-stats-pro .contract-stat strong { font-size: .95rem !important; }
+  html[data-skin="gate"] .futures-gate-page > .contract-stats-pro .contract-stat-roe { grid-column: 1 / -1; }
+  html[data-skin="gate"] .gf-futures-terminal { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 9px !important; }
+  html[data-skin="gate"] .gf-futures-terminal > .contract-chart-panel-pro { grid-column: 1 !important; order: 1 !important; padding: 11px 9px 7px !important; }
+  html[data-skin="gate"] .gf-futures-terminal > .contract-ticket-pro { grid-column: 1 !important; order: 2 !important; padding: 14px 13px 12px !important; }
+  html[data-skin="gate"] .gf-futures-terminal > .contract-orderbook-panel { grid-column: 1 !important; order: 3 !important; padding: 14px 13px 11px !important; }
+  html[data-skin="gate"] .gf-futures-terminal .contract-chart-caption { padding-top: 6px !important; }
+  html[data-skin="gate"] .gf-futures-tools > .contract-side-stack { grid-template-columns: minmax(0, 1fr) !important; }
+  html[data-skin="gate"] .gf-futures-tools .contract-risk-guide { display: none !important; }
+  html[data-skin="gate"] .gf-activity-tabs { gap: 16px; padding: 0 12px; }
+  html[data-skin="gate"] .gf-activity-hint { display: none; }
+  html[data-skin="gate"] .gf-futures-activity .contract-positions-panel,
+  html[data-skin="gate"] .gf-futures-activity .contract-history-panel { padding: 13px 11px 6px !important; }
+  html[data-skin="gate"] .gf-bots-grid { grid-template-columns: 1fr; gap: 7px; padding: 10px 12px 3px; }
+  html[data-skin="gate"] .gf-bots-intro { padding: 12px 12px 10px; }
+  html[data-skin="gate"] .gf-bots-note { padding: 3px 12px 11px; }
+  html[data-skin="gate"] .gf-ledger-row { grid-template-columns: 100px minmax(0, 1fr); gap: 3px 8px; }
+  html[data-skin="gate"] .gf-ledger-row .gf-ledger-kind { grid-column: 1 / -1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-skin="gate"] .gf-future-quote,
+  html[data-skin="gate"] .gf-futures-terminal > * { transition: none !important; }
+}
