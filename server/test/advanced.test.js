@@ -95,6 +95,28 @@ test('platform coins, swap, contracts and crypto loans', async (t) => {
     })).status, 400);
   });
 
+  await t.test('spot portfolio keeps average cost in USDT per token after fees', async () => {
+    const before = (await request('/api/markets')).payload.data.find((row) => row.symbol === 'BTC/USDT');
+    const order = await request('/api/orders', {
+      method: 'POST', cookie,
+      body: { symbol: 'BTC/USDT', side: 'buy', type: 'market', quantity: '0.01' },
+    });
+    assert.equal(order.status, 201);
+    assert.equal(order.payload.data.status, 'filled');
+    const portfolio = await request('/api/portfolio', { cookie });
+    const position = portfolio.payload.data.spotPositions.find((row) => row.symbol === 'BTC/USDT');
+    assert.ok(position?.hasCostBasis);
+    // A market buy adds its fee to cost basis. The unit price must remain in
+    // USDT/token (about 49k), not be divided by the fixed-point scale twice.
+    const expectedAverage = order.payload.data.averagePrice * (1 + order.payload.data.feeBps / 10000);
+    assert.ok(Math.abs(position.averageCost - expectedAverage) < 0.02,
+      `averageCost ${position.averageCost} should be near ${expectedAverage}`);
+    assert.ok(position.averageCost > before.price * 0.9 && position.averageCost < before.price * 1.1);
+    assert.ok(Math.abs(position.costBasis - position.quantity * position.averageCost) < 0.01);
+    assert.ok(position.marketValue > 0);
+    assert.ok(position.returnPct != null);
+  });
+
   let margin;
   await t.test('contract account transfer, leverage limits and manual close', async () => {
     const transfer = await request('/api/contracts/transfer', {

@@ -63,9 +63,58 @@ export async function render(root, ctx) {
   let feeBps = Number(portfolio?.vip?.feeBps);
   if (!Number.isFinite(feeBps)) feeBps = 10;
   let feeRate = feeBps / 10000;
- let side = 'buy';
- let type = 'market';
- let submitting = false;
+  let side = 'buy';
+  let type = 'market';
+  let submitting = false;
+
+  function tradeChartOverlays() {
+    const events = recentTrades
+      .filter((trade) => trade.symbol === symbol)
+      .map((trade) => ({
+        id: `trade-${trade.id}`,
+        time: trade.createdAt,
+        price: Number(trade.price),
+        side: trade.side,
+        kind: 'trade',
+        label: `${trade.side === 'buy' ? 'B' : 'S'} ${fmtPrice(trade.price)}`,
+        title: `${trade.side === 'buy' ? '现货买入' : '现货卖出'} ${fmtQty(trade.quantity)} ${base} @ ${fmtPrice(trade.price)} USDT · ${fmtTime(trade.createdAt)}`,
+      }));
+    const lines = [];
+    for (const order of openOrders) {
+      if (order.symbol !== symbol) continue;
+      const limit = Number(order.limitPrice);
+      const trigger = Number(order.triggerPrice);
+      const labelSide = order.side === 'buy' ? '买' : '卖';
+      const kind = order.side === 'buy' ? 'buy' : 'sell';
+      if (Number.isFinite(limit) && limit > 0) {
+        lines.push({
+          id: `order-${order.id}`,
+          price: limit,
+          kind,
+          label: `${labelSide}单 ${fmtPrice(limit)}`,
+        });
+      }
+      if (Number.isFinite(trigger) && trigger > 0) {
+        lines.push({
+          id: `order-trigger-${order.id}`,
+          price: trigger,
+          kind,
+          label: `${labelSide}单触发 ${fmtPrice(trigger)}`,
+          solid: false,
+        });
+      }
+    }
+    const position = (portfolio?.spotPositions || []).find((item) => item.symbol === symbol);
+    if (position?.hasCostBasis && Number(position.averageCost) > 0) {
+      lines.push({
+        id: 'spot-cost',
+        price: Number(position.averageCost),
+        kind: 'cost',
+        label: `持仓成本 ${fmtPrice(position.averageCost)}`,
+      });
+    }
+    return { lines, events };
+  }
 
   root.innerHTML = `<div class="page-stack trade-page gate-trade-page">
   <header class="gt-quote-bar">
@@ -526,6 +575,7 @@ export async function render(root, ctx) {
  });
  ctx.cleanup(() => chart.destroy());
  paintCandleCaption(historyData);
+ chart.setOverlays(tradeChartOverlays());
 
   // Gate's public ticker stream drives the live candle. Every update merges
   // into the shared quote state and reaches the chart through the subscriber
@@ -640,9 +690,10 @@ export async function render(root, ctx) {
  paintOrders();
  paintHistory();
  paintTrades();
- paintOrderBook();
- paintSpotPerformance();
- updateEstimate();
+  paintOrderBook();
+  paintSpotPerformance();
+  chart.setOverlays(tradeChartOverlays());
+  updateEstimate();
  } catch {
  // A later poll or user action will retry; no need to interrupt the form.
  }
@@ -821,6 +872,7 @@ export async function render(root, ctx) {
    analyticsOverview = await api('/analytics/overview').catch(() => null);
   if (!ctx.isActive()) return;
   paintSpotPerformance();
+  chart.setOverlays(tradeChartOverlays());
   updateEstimate();
  }
  } catch {

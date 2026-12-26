@@ -88,11 +88,11 @@ function positionCard(position, limits, tones) {
     </div>
     <div class="contract-risk-panel">
       <div class="contract-risk-head">
-        <div><span>保证金率</span><b>${Number(position.marginRatioPct || 0).toFixed(2)}%</b></div>
+        <div><span title="（保证金 + 未实现盈亏）÷ 仓位价值">保证金率（权益）</span><b>${Number(position.marginRatioPct || 0).toFixed(2)}%</b></div>
         <div><span>距强平</span><b>${Number(position.liquidationDistancePct || 0).toFixed(2)}%</b></div>
         <div><span>强平价格</span><b class="negative">${fmtPrice(position.liquidationPrice)}</b></div>
       </div>
-      <div class="contract-risk-track" aria-label="保证金率风险进度"><i style="width:${fill.toFixed(1)}%"></i><span style="left:${clamp(((threshold - threshold) / Math.max(0.01, opening - threshold)) * 100, 0, 100)}%"></span></div>
+      <div class="contract-risk-track" aria-label="权益保证金率风险进度"><i style="width:${fill.toFixed(1)}%"></i><span style="left:${clamp(((threshold - threshold) / Math.max(0.01, opening - threshold)) * 100, 0, 100)}%"></span></div>
       <div class="contract-risk-scale"><span>强平 ${threshold}%</span><span>开仓 ${opening.toFixed(2)}%</span></div>
     </div>
     <dl class="contract-position-data">
@@ -336,7 +336,7 @@ export async function render(root, ctx) {
           <div class="eyebrow">RISK ENGINE</div>
           <h2>${icon('shield', 18)} 风险保护</h2>
           <p>系统按标记价格持续计算保证金率。当维持保证金不足时，自动以强平价平仓，避免账户出现穿仓亏损。</p>
-          <div class="contract-risk-formula"><span>保证金率</span><b>(保证金 + 未实现盈亏) ÷ 仓位价值</b></div>
+          <div class="contract-risk-formula"><span>权益保证金率</span><b>(保证金 + 未实现盈亏) ÷ 仓位价值</b></div>
           <div class="contract-risk-formula"><span>预估强平价</span><b>做多：开仓价 × (1 − 1/杠杆 + ${maintenance}%)</b></div>
           <p class="contract-risk-tip">${icon('info', 13)} 止盈止损触发后，盈亏将自动结算至合约账户。</p>
         </section>
@@ -513,6 +513,57 @@ export async function render(root, ctx) {
   let lastCurvePrice = null;
   let gateFeed = null;
 
+  function contractChartOverlays() {
+    const currentSymbol = symbolSelect.value;
+    const lines = [];
+    const events = [];
+    const closeText = {
+      take_profit: '止盈', stop_loss: '止损', liquidation: '强平', manual: '平仓',
+    };
+    for (const position of open.filter((item) => item.symbol === currentSymbol)) {
+      lines.push({ id: `entry-${position.id}`, price: position.entryPrice, kind: 'entry', label: `${sideLabel(position.side)}开仓 ${fmtPrice(position.entryPrice)}` });
+      lines.push({ id: `liq-${position.id}`, price: position.liquidationPrice, kind: 'liquidation', label: `强平 ${fmtPrice(position.liquidationPrice)}` });
+      if (position.takeProfitPrice) lines.push({ id: `tp-${position.id}`, price: position.takeProfitPrice, kind: 'takeProfit', label: `止盈 ${fmtPrice(position.takeProfitPrice)}` });
+      if (position.stopLossPrice) lines.push({ id: `sl-${position.id}`, price: position.stopLossPrice, kind: 'stopLoss', label: `止损 ${fmtPrice(position.stopLossPrice)}` });
+      events.push({
+        id: `open-${position.id}`,
+        time: position.createdAt,
+        price: position.entryPrice,
+        side: position.side === 'long' ? 'buy' : 'sell',
+        kind: `open-${position.side}`,
+        label: `开${position.side === 'long' ? '多' : '空'} ${fmtPrice(position.entryPrice)}`,
+        title: `开${position.side === 'long' ? '多' : '空'} ${position.leverage}× @ ${fmtPrice(position.entryPrice)} · ${fmtTime(position.createdAt)} · 保证金 ${fmtUsdt(position.margin)} USDT`,
+      });
+    }
+    for (const position of (data.history || history).filter((item) => item.symbol === currentSymbol)) {
+      const openSide = position.side === 'long' ? 'buy' : 'sell';
+      const closeSide = position.side === 'long' ? 'sell' : 'buy';
+      const closeKind = Object.hasOwn(closeText, position.closeReason) ? position.closeReason : 'manual';
+      events.push({
+        id: `history-open-${position.id}`,
+        time: position.createdAt,
+        price: position.entryPrice,
+        side: openSide,
+        kind: `open-${position.side}`,
+        label: `开${position.side === 'long' ? '多' : '空'} ${fmtPrice(position.entryPrice)}`,
+        title: `开${position.side === 'long' ? '多' : '空'} ${position.leverage}× @ ${fmtPrice(position.entryPrice)} · ${fmtTime(position.createdAt)}`,
+      });
+      if (position.closedAt && position.closePrice) {
+        events.push({
+          id: `history-close-${position.id}`,
+          time: position.closedAt,
+          price: position.closePrice,
+          side: closeSide,
+          kind: closeKind,
+          label: `${closeText[closeKind]} ${fmtPrice(position.closePrice)}`,
+          color: closeKind === 'liquidation' ? '#e5485b' : undefined,
+          title: `${closeText[closeKind]} ${position.side === 'long' ? '多' : '空'} ${position.leverage}× @ ${fmtPrice(position.closePrice)} · ${fmtTime(position.closedAt)} · 已实现 ${signedMoney(position.pnl)}`,
+        });
+      }
+    }
+    return { lines, events };
+  }
+
   function startGateFeed() {
     gateFeed?.close();
     gateFeed = null;
@@ -593,7 +644,8 @@ export async function render(root, ctx) {
     try {
       const response = await api(`/markets/${encodeURIComponent(symbol)}/history?points=120&interval=${chartInterval}${market?.isCustom === false ? '&fresh=1' : ''}`);
       if (request !== chartRequest || symbol !== symbolSelect.value || !ctx.isActive()) return;
-       chart.setCandles(response.candles || [], { interval: chartInterval, reset });
+        chart.setCandles(response.candles || [], { interval: chartInterval, reset });
+        chart.setOverlays(contractChartOverlays());
        lastCurvePrice = null;
        syncChartMeta(response);
       const liveMarket = marketBySymbol(symbol);
@@ -760,6 +812,7 @@ export async function render(root, ctx) {
       onError: (error) => setText('[data-contract-chart-caption]', `K 线暂时不可用：${error.message || '请稍后再试'}`),
     });
     syncChartMeta(initialHistory);
+    chart.setOverlays(contractChartOverlays());
     startGateFeed();
     void loadOrderBook();
 

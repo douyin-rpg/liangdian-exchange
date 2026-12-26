@@ -6,6 +6,16 @@ const UP = '#1fd1a1';
 const DOWN = '#ff5e6d';
 const MA_COLORS = { 5: '#f5c84c', 10: '#5fa8ff', 30: '#b995ff' };
 const MA_PERIODS = [5, 10, 30];
+const LEVEL_COLORS = {
+  entry: '#4f82ff',
+  liquidation: '#e5485b',
+  takeProfit: '#0ca77d',
+  stopLoss: '#d98324',
+  cost: '#b78b22',
+  buy: '#0ca77d',
+  sell: '#e5485b',
+};
+const EVENT_COLORS = { buy: '#0ca77d', sell: '#e5485b' };
 
 function intervalLabel(minutes) {
   if (minutes === 1440) return '1D';
@@ -93,6 +103,16 @@ function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value));
 }
 
+function eventTimestamp(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return null;
+  return n < 1e12 ? n * 1000 : n;
+}
+
+function levelTextWidth(text) {
+  return Array.from(String(text)).reduce((sum, ch) => sum + (/[^\u0000-\u00ff]/.test(ch) ? 11.5 : 6.3), 16);
+}
+
 function chartIsFullscreen(host) {
   return document.fullscreenElement === host || host.classList.contains('is-chart-zoomed');
 }
@@ -170,6 +190,8 @@ export function mountProChart(host, options = {}) {
     showVolume: true,
     hoverIndex: null,
     loading: false,
+    lines: Array.isArray(options.lines) ? options.lines.slice() : [],
+    events: Array.isArray(options.events) ? options.events.slice() : [],
   };
   let alive = true;
   let geometry = null;
@@ -258,6 +280,27 @@ export function mountProChart(host, options = {}) {
       const el = host.querySelector(`[data-pro-ma-value="${period}"]`);
       if (el) el.textContent = state.showMA[period] && values[index] != null ? ` ${priceText(values[index])}` : '';
     }
+  }
+
+  function eventIndexForTime(time) {
+    const candles = state.candles;
+    if (!candles.length) return null;
+    const ts = eventTimestamp(time);
+    if (ts == null) return null;
+    const first = candles[0].ts;
+    const last = candles[candles.length - 1].ts;
+    const intervalMs = Math.max(1, state.interval) * 60_000;
+    // Markers outside the loaded candle range must not be pinned to the first
+    // or last candle: that would move an old trade to a wrong time.
+    if (ts < first - intervalMs || ts > last + intervalMs) return null;
+    let lo = 0;
+    let hi = candles.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (candles[mid].ts <= ts) lo = mid + 1;
+      else hi = mid;
+    }
+    return clamp(lo - 1, 0, candles.length - 1);
   }
 
   function renderSvg() {
@@ -388,6 +431,76 @@ export function mountProChart(host, options = {}) {
     const lastColor = lastUp ? UP : DOWN;
     const lastY = yOf(last.close).toFixed(2);
     const lastLabelY = clamp(yOf(last.close) - 8, top + 9, plotBottom - 4);
+
+    // Price levels (entry, TP, SL, liquidation and spot cost basis). These
+    // stay on the chart at a fixed price; off-screen levels are deliberately
+    // omitted rather than squashing the candles to an extreme price.
+    const levelSvg = [];
+    const placedLevels = [];
+    const visibleLevels = (state.lines || [])
+      .map((line, index) => ({ ...line, _index: index, _price: Number(line.price) }))
+      .filter((line) => Number.isFinite(line._price) && line._price > 0)
+      .map((line) => ({ ...line, _y: yOf(line._price) }))
+      .filter((line) => line._y >= top - 0.5 && line._y <= plotBottom + 0.5)
+      .sort((a, b) => a._y - b._y);
+    for (const level of visibleLevels) {
+      const color = level.color || LEVEL_COLORS[level.kind] || '#4f82ff';
+      const text = String(level.label || '');
+      const boxWidth = Math.max(52, Math.min(plotWidth - 16, levelTextWidth(text || '—')));
+      let labelY = clamp(level._y - 18, top + 1, plotBottom - 19);
+      if (placedLevels.some((box) => labelY < box.bottom + 3 && labelY + 18 > box.top)) {
+        labelY = clamp(level._y + 3, top + 1, plotBottom - 19);
+      }
+      if (placedLevels.some((box) => labelY < box.bottom + 3 && labelY + 18 > box.top)) {
+        labelY = clamp(labelY + 21, top + 1, plotBottom - 19);
+      }
+      placedLevels.push({ top: labelY, bottom: labelY + 18 });
+      const safeId = escapeHtml(level.id || level.kind || `level-${level._index}`);
+      levelSvg.push(`<g class="pro-level pro-level-${escapeHtml(level.kind || 'line')}" data-pro-level="${safeId}">
+        <line x1="${left}" y1="${level._y.toFixed(2)}" x2="${(left + plotWidth).toFixed(2)}" y2="${level._y.toFixed(2)}" stroke="${color}" stroke-width="1" ${level.solid ? '' : 'stroke-dasharray="6 4"'}/>
+        <rect x="${(left + 3).toFixed(2)}" y="${labelY.toFixed(2)}" width="${boxWidth.toFixed(2)}" height="18" rx="4" fill="#ffffff" fill-opacity=".94" stroke="${color}" stroke-opacity=".45"/>
+        <text x="${(left + 10).toFixed(2)}" y="${(labelY + 12.3).toFixed(2)}" fill="${color}" font-size="10.5" font-weight="700">${escapeHtml(text)}</text>
+      </g>`);
+    }
+
+    // User execution/operation markers. We only show events whose bucket
+    // actually belongs to the loaded candle series. Each badge is positioned
+    // at the event price and repeats the price in its label.
+    const eventSvg = [];
+    const usedEventBoxes = [];
+    const visibleEvents = (state.events || [])
+      .map((event, index) => {
+        const idx = eventIndexForTime(event.time);
+        const price = Number(event.price);
+        return { ...event, _index: index, _idx: idx, _price: price };
+      })
+      .filter((event) => event._idx != null && event._idx >= start && event._idx < end && Number.isFinite(event._price))
+      .sort((a, b) => a._idx - b._idx || eventTimestamp(a.time) - eventTimestamp(b.time));
+    for (const event of visibleEvents) {
+      const side = event.side === 'sell' ? 'sell' : 'buy';
+      const baseY = clamp(yOf(event._price), top + 3, plotBottom - 3);
+      const raw = String(event.label || `${side === 'buy' ? 'B' : 'S'} ${priceText(event._price)}`);
+      const width = Math.max(28, levelTextWidth(raw) + 2);
+      let bx = clamp(xOf(event._idx) - width / 2, left + 1, left + plotWidth - width - 1);
+      let by = clamp(baseY + (side === 'buy' ? 9 : -27), top + 1, plotBottom - 19);
+      let attempt = 0;
+      while (usedEventBoxes.some((box) => bx < box.x + box.w + 2 && bx + width + 2 > box.x && by < box.y + box.h + 2 && by + 20 > box.y) && attempt < 10) {
+        attempt += 1;
+        by = clamp(by + (side === 'buy' ? 21 : -21), top + 1, plotBottom - 19);
+        if (attempt % 3 === 0) bx = clamp(bx + (attempt % 2 ? 18 : -18), left + 1, left + plotWidth - width - 1);
+      }
+      usedEventBoxes.push({ x: bx, y: by, w: width, h: 19 });
+      const color = event.color || EVENT_COLORS[side] || (side === 'buy' ? EVENT_COLORS.buy : EVENT_COLORS.sell);
+      const title = event.title || `${raw} · ${fullTime(event.time, 1)}`;
+      eventSvg.push(`<g class="pro-event pro-event-${side} ${event.kind ? `pro-event-${escapeHtml(event.kind)}` : ''}" data-pro-event="${escapeHtml(event.id || `event-${event._index}`)}" data-pro-event-index="${event._idx}">
+        <title>${escapeHtml(title)}</title>
+        <line x1="${xOf(event._idx).toFixed(2)}" y1="${baseY.toFixed(2)}" x2="${xOf(event._idx).toFixed(2)}" y2="${(side === 'buy' ? by : by + 19).toFixed(2)}" stroke="${color}" stroke-opacity=".55"/>
+        <circle cx="${xOf(event._idx).toFixed(2)}" cy="${baseY.toFixed(2)}" r="2" fill="${color}"/>
+        <rect x="${bx.toFixed(2)}" y="${by.toFixed(2)}" width="${width.toFixed(2)}" height="19" rx="5" fill="${color}"/>
+        <text x="${(bx + width / 2).toFixed(2)}" y="${(by + 13).toFixed(2)}" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="800">${escapeHtml(raw)}</text>
+      </g>`);
+    }
+
     const watermark = `<text class="pro-watermark" x="${(left + plotWidth / 2).toFixed(1)}" y="${(top + plotHeight / 2).toFixed(1)}" text-anchor="middle">${escapeHtml(options.symbol || '')} · ${intervalLabel(state.interval)}</text>`;
     dom.svg.innerHTML = `<svg class="pro-chart-svg" viewBox="0 0 ${width} ${totalHeight}" width="${width}" height="${totalHeight}" role="img" aria-label="${escapeHtml(options.label || 'K 线图')}">
       ${watermark}
@@ -396,6 +509,8 @@ export function mountProChart(host, options = {}) {
       ${state.showVolume ? `<line class="pro-volume-top" x1="${left}" y1="${volumeTop.toFixed(2)}" x2="${(left + plotWidth).toFixed(2)}" y2="${volumeTop.toFixed(2)}"/>` : ''}
       ${parts.join('')}
       ${maLines.join('')}
+      ${levelSvg.join('')}
+      ${eventSvg.join('')}
       <rect class="pro-last-tag" x="${(left + plotWidth + 2).toFixed(2)}" y="${(clamp(yOf(last.close) - 8, top, plotBottom - 16)).toFixed(2)}" width="${width - left - plotWidth - 4}" height="17" rx="3" fill="${lastColor}"/>
       <text class="pro-last-tag-text" x="${(left + plotWidth + 2 + (width - left - plotWidth - 4) / 2).toFixed(1)}" y="${(clamp(yOf(last.close) - 8, top, plotBottom - 16) + 12.1).toFixed(1)}" text-anchor="middle">${priceText(last.close)}</text>
       ${ticks.join('')}
@@ -445,13 +560,18 @@ export function mountProChart(host, options = {}) {
     dom.priceTag.className = `pro-chart-price-tag ${row.close >= row.open ? 'is-up' : 'is-down'}`;
     const prev = state.candles[state.hoverIndex - 1] || row;
     const change = prev.close ? ((row.close - prev.close) / prev.close * 100) : 0;
+    const hitEvents = (state.events || []).filter((event) => eventIndexForTime(event.time) === state.hoverIndex);
+    const eventHtml = hitEvents.length
+      ? `<div class="pro-tooltip-events"><span>交易操作</span>${hitEvents.map((event) => `<b class="${event.side === 'sell' ? 'down' : 'up'}">${escapeHtml(event.label || event.title || '操作')}</b>`).join('')}</div>`
+      : '';
     dom.tooltip.innerHTML = `<div class="pro-tooltip-time">${escapeHtml(fullTime(row.ts, state.interval))}</div>
       <div><span>开</span><b>${priceText(row.open)}</b></div>
       <div><span>高</span><b>${priceText(row.high)}</b></div>
       <div><span>低</span><b>${priceText(row.low)}</b></div>
       <div><span>收</span><b>${priceText(row.close)}</b></div>
       <div><span>涨跌</span><b class="${change >= 0 ? 'up' : 'down'}">${change >= 0 ? '+' : ''}${change.toFixed(2)}%</b></div>
-      <div><span>成交量</span><b>${compactNumber(row.volume)}</b></div>`;
+      <div><span>成交量</span><b>${compactNumber(row.volume)}</b></div>
+      ${eventHtml}`;
     const tipWidth = 166;
     const onLeft = x > left + plotWidth - tipWidth - 12;
     dom.tooltip.style.left = `${onLeft ? Math.max(left + 2, x - tipWidth - 14) : x + 14}px`;
@@ -811,6 +931,12 @@ export function mountProChart(host, options = {}) {
       state.candles = candles;
       fixView(false, state.candles.length);
       if (atRight) state.viewStart = Math.max(0, state.candles.length - state.viewCount);
+      renderSvg();
+    },
+    setOverlays(overlays = {}) {
+      if (!alive) return;
+      state.lines = Array.isArray(overlays.lines) ? overlays.lines.slice() : [];
+      state.events = Array.isArray(overlays.events) ? overlays.events.slice() : [];
       renderSvg();
     },
     refresh() { renderSvg(); },

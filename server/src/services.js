@@ -587,7 +587,9 @@ export function spotPositionsSnapshot(db, userId) {
       available: fromUnits(balance.available),
       locked: fromUnits(balance.locked),
       price: fromUnits(market.price),
-      averageCost: averageCostUnits == null ? null : fromUnits(Math.round(averageCostUnits)),
+      // averageCostUnits is already a human-readable price (USDT per token),
+      // while every other monetary field here is fixed-point units.
+      averageCost: averageCostUnits == null ? null : fromUnits(Math.round(averageCostUnits * 100_000_000)),
       costBasis: costBasisUnits == null ? null : fromUnits(costBasisUnits),
       marketValue: fromUnits(marketValueUnits),
       unrealizedPnl: pnlUnits == null ? null : fromUnits(pnlUnits),

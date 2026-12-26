@@ -5,6 +5,7 @@ import { POLISH_MESSAGES } from './i18n-polish.js';
 import { V2_MESSAGES } from './i18n-v2.js';
 import { OFFICIAL_MESSAGES } from './i18n-official.js';
 import { MOBILE_PRO_MESSAGES } from './i18n-mobile-pro.js';
+import { CHART_OPS_MESSAGES } from './i18n-chart-ops.js';
 
 // The freshly extracted layer covers every string currently rendered by the
 // app. Its long, complete sentences take priority over the earlier fragment
@@ -18,6 +19,7 @@ for (const locale of ['en', 'ja', 'ko', 'es']) {
     ...(V2_MESSAGES[locale] || {}),
     ...(OFFICIAL_MESSAGES[locale] || {}),
     ...(MOBILE_PRO_MESSAGES[locale] || {}),
+    ...(CHART_OPS_MESSAGES[locale] || {}),
   };
 }
 
@@ -104,7 +106,8 @@ function tidyPunctuation(text, locale) {
     .replace(/,\s*(?=[\p{L}])/gu, ', ')
     .replace(/:\s*(?=[\p{L}])/gu, ': ')
     .replace(/;\s*(?=[\p{L}])/gu, '; ')
-    .replace(/([.!?])(?=[\p{L}\p{N}])/gu, '$1 ')
+    // Do not split decimal numbers ("49,040.50") when tidying English copy.
+    .replace(/(?<!\d)([.!?])(?=[\p{L}\p{N}])/gu, '$1 ')
     .replace(/\s+([,.;:!?])/g, '$1')
     .replace(/\s+$/, '');
 }

@@ -87,8 +87,13 @@ function positionView(row, markPriceUnits) {
   const marginRatioPct = notionalUnits > 0
     ? Number(Math.max(0, ((row.margin + pnl) / notionalUnits) * 100).toFixed(2))
     : 0;
-  const liquidationDistancePct = mark > 0 && row.liquidation_price > 0
-    ? Number((Math.abs(mark - row.liquidation_price) / mark * 100).toFixed(2))
+  const rawLiquidationDistance = mark > 0 && row.liquidation_price > 0
+    ? ((row.side === 'long' ? mark - row.liquidation_price : row.liquidation_price - mark) / mark) * 100
+    : 0;
+  // Distance is directional: once mark has crossed the liquidation price the
+  // remaining buffer is zero (not a positive distance on the other side).
+  const liquidationDistancePct = row.status === 'open'
+    ? Number(Math.max(0, rawLiquidationDistance).toFixed(2))
     : 0;
   return {
     id: row.id,

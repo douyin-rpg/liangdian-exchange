@@ -257,6 +257,7 @@
   html[data-skin="gate"] .pro-chart.is-chart-zoomed .pro-chart-fs-label {
     display: inline !important;
     font-size: .58rem;
+    white-space: nowrap;
   }
   html[data-skin="gate"] .pro-chart:fullscreen .pro-chart-main,
   html[data-skin="gate"] .pro-chart.is-chart-zoomed .pro-chart-main {
@@ -303,6 +304,13 @@
   html.chart-zoomed body {
     overflow: hidden !important;
     overscroll-behavior: none;
+  }
+}
+
+/* The fullscreen text is a phone affordance; desktop keeps the compact icon. */
+@media (min-width: 761px) {
+  html[data-skin="gate"] .pro-chart-fs-label {
+    display: none !important;
   }
 }
 

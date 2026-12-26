@@ -765,3 +765,20 @@ html[data-theme="emerald"] .landing-page .theme-toggle {
 @media (prefers-reduced-motion: reduce) {
   .area-chart-overlay, .area-chart-dot { transition: none; }
 }
+
+/* User operations on the K-line: entry / TP / SL / liquidation price lines
+   and execution badges. Inline colours come from the chart's semantic palette. */
+.pro-level line, .pro-event line { vector-effect: non-scaling-stroke; }
+.pro-level text, .pro-event text { pointer-events: none; user-select: none; }
+.pro-event { cursor: help; }
+.pro-event:hover rect { filter: brightness(1.08); }
+.pro-level rect { pointer-events: none; }
+.pro-tooltip-events {
+  margin-top: 6px; padding-top: 5px; border-top: 1px solid rgba(128, 148, 178, .24);
+  display: flex; flex-wrap: wrap; gap: 3px 8px; align-items: center;
+  font-size: .61rem;
+}
+.pro-tooltip-events > span { width: 100%; opacity: .7; }
+.pro-tooltip-events b { font-weight: 700; }
+.pro-tooltip-events .up { color: #0ca77d; }
+.pro-tooltip-events .down { color: #e5485b; }
