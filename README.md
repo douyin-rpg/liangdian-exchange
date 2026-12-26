@@ -2,6 +2,8 @@
 
 > GitHub 仓库：<https://github.com/douyin-rpg/liangdian-exchange>。GitHub 会把非 ASCII 的仓库名归一化，因此仓库 slug 使用 `liangdian-exchange`，项目中文名为「亮点交易所」。
 
+> 当前线上入口：<https://coupon-platform110.vercel.app/>（Vercel 前端 + 香港 VPS 后端）。`coupon-platform110` 是沿用的 Vercel 项目名；项目已重新绑定新 GitHub 仓库，旧的抵扣券部署与环境变量已移除，旧 VPS 抵扣券容器、旧 HTTPS 站点也已停用。架构与回源说明见下文「Vercel 混合部署」。
+
 一体化数字资产交易平台：公开市场行情、零余额开户、三级团队返利、分层 KYC、USDT 链上钱包、币币兑换、永续合约、抵押借币、资产分析与个人收益率报告、后台审核与审计。前端无打包步骤，后端为原生 Node.js ESM + SQLite，随项目自带全部资源。
 
 界面默认采用参考 Gate.com 公共页面设计的蓝白浅色皮肤：前台与独立后台统一使用 Gate 蓝主色、黑色顶栏、白/浅蓝灰面板、荧光黄绿强调按钮，以及新的线框图标系统；手机端与桌面端同步适配。
@@ -176,6 +178,16 @@ docker compose logs -f lumen
 - 单机多进程/多节点共享 SQLite 不适合横向扩展。当前版本适合单实例容器 + 持久卷；继续扩展时应迁到托管 PostgreSQL + Redis/队列 + 对象存储保存 KYC 图片，并把链同步器拆为独立 worker。仓库尚未内置 PostgreSQL 迁移；`node:sqlite` schema 与事务封装都集中在 `server/src/db.js` / `chain-wallet.js`。
 - 上线前设置 `NODE_ENV=production`、强随机管理员密码、自有 RPC、备份恢复演练，以及按所在司法辖区完成合规与资金托管审查。
 
+### Vercel 混合部署（当前线上方案）
+
+线上地址为 <https://coupon-platform110.vercel.app/>。前端静态文件由 Vercel 托管；Vercel 无法承载长连接/SSE 与本地 SQLite，因此 `/api/*` 通过 `vercel.json` 的 external rewrite 回源到香港 VPS 的 nginx（80），再到绑定在 `127.0.0.1:4317` 的 Lumen Docker 容器。数据库与助记词保存在 VPS 的 `lumen-exchange_lumen_data` 卷中，单实例运行。
+
+- `vercel.json`：`outputDirectory: public`、`framework: null`（纯静态，无安装/构建步骤）；`/download`、`/install` → `/download.html`；`/api/(.*)` → `http://103.233.251.113/api/$1`。更改 VPS 地址时同步改这条 rewrite。
+- 回源 nginx 的完整示例见 [`deploy/nginx-lumen-origin.conf`](deploy/nginx-lumen-origin.conf)。关键是 `proxy_set_header X-Forwarded-Proto https;`：浏览器从 Vercel 以 HTTPS 访问，而回源是 HTTP；不覆盖该头会让登录/注册等 POST 被后端 `ORIGIN_NOT_ALLOWED` 拒绝。`/api/stream` 等 SSE 依赖 `proxy_buffering off;` 与长读超时。
+- Vercel 项目已绑定 GitHub `douyin-rpg/liangdian-exchange` 的 `main` 分支，推送会触发自动部署。`vc deploy --prod --yes` 可直接发布当前静态前端与 rewrite。旧 `coupon-platform` 仓库连接、9 个旧环境变量与 15 个旧部署已清理；旧 VPS 抵扣券容器已停、它的 `huiqiang.conf` 已从 nginx `sites-enabled` 移除，443 不再监听。Vercel 项目 slug 仍为 `coupon-platform110`（只改绑定与内容，不删项目）。
+- 生产 `/api/health` 应返回 `{"ok":true,"data":{"status":"ok","mode":"local","demoOnly":false,"name":"Lumen Exchange","walletMode":"onchain"}}`；`/api/markets` 应返回 43 个市场，`/api/stream` 应返回 `event: prices`。
+- 上线后验证：`npm run verify:vercel`（脚本 `scripts/vercel-production-smoke.mjs`，默认 `https://coupon-platform110.vercel.app`，可用 `VERCEL_BASE` 覆盖）。它会真实注册一个新用户，因此应在初始部署验收阶段运行，或在运行后清理数据库。10 项检查覆盖落地页、43 市场 JSON 代理、同源注册 POST、Cookie 会话、资产、现货台与手机 390px；截图和报告写入 `artifacts/vercel-production/`。
+
 ## 技术结构
 
 - 运行时：Node.js ESM、`node:http`、`node:sqlite`、`fetch`。`server/vendor/ethers.umd.min.js`（v6.17.0）和 `server/vendor/tronweb.umd.cjs` 为本地打包的上链库，不访问 CDN。
@@ -278,3 +290,4 @@ node scripts/bots-i18n-check.mjs
 - 账户体验与 i18n 打磨（2026-12-25）：新增 8 款系统头像（`public/js/avatar.js`、`public/styles-profile.css`），资料设置可选头像/显示名称并即时同步到顶栏、侧栏和个人中心；账户 hero 与顶栏头像点击进入偏好设置；个人主页不再展示「未认证/已认证」徽标（认证列表入口保留）。修复低价/中宽屏下单区空列、手机 390px 充值地址面板浅色可读，以及顶栏新增头像造成的 1440px 横向溢出。`scripts/feedback-ui-smoke.mjs` **17/17**、`scripts/feedback-i18n-check.mjs` 账户/设置/交易三页英文无业务中文残留；五语词典重建为 **1215 条源文案 × 4 目标语言**并增加人工覆盖。此轮回归：后端 **63/63**、`scripts/binance-ui.mjs` **23/23**、`scripts/binance-trade.mjs` **12/12**。截图/报告在 `artifacts/feedback-round/`。
 - 专业现货下单与笔尖级打磨（2026-12-26）：交易台下单区新增「条件限价」`stop-limit`（触发价/委托价，最新价达到触发价前挂起、不冻结后按限价排队）与「只做 Maker」`postOnly`（价格可立即成交则拒绝下单并保留余额）；订单簿档位可点击填入限价；待触发/已触发/已撤销状态在委托与历史中区分。后端新增 `server/test/trading-advanced.test.js`（4 项），`npm test` 11 个测试文件共 **67/67**；`scripts/terminal-pro-smoke.mjs` **21/21**（三类型切换、post-only 拒绝/挂单/撤单、stop-limit 提交/API 字段/撤单历史、切回市价清理、桌面 1440 无溢出、手机 390 字段不越界）。五语词典更新至 **1227 条源文案 × 4 目标语言**，trade/contracts/kyc 英文检查无业务中文残留。截图与报告见 `artifacts/terminal-pro/`。
 - 交易机器人与模拟策略引擎（2026-12-26）：新增 `server/src/bots.js`，内置 5 种策略（`spot_grid` 现货网格、`futures_grid` 合约网格、`futures_martingale` 合约马丁格尔、`trend_following` 趋势跟踪、`cash_carry` 期现套利）；`trading_bots` 存储本金/估值/盈亏/参数，`bot_trades` 记录逐笔模拟成交，后台 tick 按 Gate.io 实时价格触发、合约类带强平与手续费、期现套利含资金费率，停止即把当前估值退回可用 USDT 并写资金流水。`server/test/bots.test.js`（6 项，含合约网格杠杆往返盈利与暴跌强平）使后端 `npm test` **73/73**；`scripts/bots-ui-smoke.mjs` **28/28**（桌面 1440 / 手机 390，创建现货网格 100 USDT → 可用 1000→900 → 停止回到 1000，详情/参数/成交区、合约页 4 张深度链接、无横向溢出、0 console error / 0 failed request）。五语词典扩至 **1324 条源文案 × 4 个目标语言**，`scripts/bots-i18n-check.mjs` 在策略市场、我的机器人、5 种策略创建弹窗英文界面均为 0 条业务中文残留，并修复英文导航在 1440px 下的 12px 横向溢出。报告与截图见 `artifacts/bots/`，Binance 官方帮助/学院资料对机器人市场与参数设计的调研记录见 `artifacts/bots/binance-research.md`。受控模拟，不连接任何真实交易所或自动真实下单。
+- Vercel 生产上线（2026-12-26）：Vercel 项目 `coupon-platform110` 改为「Vercel 静态前端 + 香港 VPS Docker 后端」，旧抵扣券环境变量、旧部署、旧 VPS 容器与旧 HTTPS nginx 站点均已清理。修复回源 `X-Forwarded-Proto` 后生产同源注册、Cookie 会话、资产接口、现货交易台与 390px 手机页均通过；`scripts/vercel-production-smoke.mjs` **10/10**，报告与截图见 `artifacts/vercel-production/`。生产数据卷已重新初始化，清理了冒烟测试用户。旧 `huiqiang` 文件与数据卷未删除，仅停用，便于后续备份或回滚。

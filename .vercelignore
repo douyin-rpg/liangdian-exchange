@@ -1,0 +1,24 @@
+# The Vercel deployment publishes the static frontend only. The stateful API,
+# SQLite data, wallet secrets, automated artifacts/logs and local tooling stay
+# off the Vercel upload entirely.
+.tmp/
+.git/
+.vercel/
+artifacts/
+data/
+logs/
+node_modules/
+scripts/
+server/
+README.md
+Dockerfile
+docker-compose.yml
+.dockerignore
+.env
+.env.*
+server.pid
+sandbox.cmd
+package.json
+*.md
+*.log
+*.pid

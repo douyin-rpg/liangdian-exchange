@@ -32,6 +32,7 @@
     "feedback:i18n": "node scripts/feedback-i18n-check.mjs",
     "bots:ui": "node scripts/bots-ui-smoke.mjs",
     "bots:i18n": "node scripts/bots-i18n-check.mjs",
+    "verify:vercel": "node scripts/vercel-production-smoke.mjs",
     "legacy:e2e": "node scripts/e2e.mjs",
     "legacy:admin-e2e": "node scripts/admin-e2e.mjs",
     "reset": "node server/src/reset.js"

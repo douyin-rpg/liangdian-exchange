@@ -7,8 +7,12 @@ data/wallet.mnemonic
 .env.*
 !.env.example
 .tmp/
+.vercel/
 node_modules/
 *.log
 *.pid
 artifacts/
 logs/
+
+.vercel
+.env*
