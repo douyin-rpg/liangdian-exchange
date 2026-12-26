@@ -9,7 +9,7 @@
   },
   "scripts": {
     "start": "node server/src/index.js",
-    "test": "node --test server/test/api.test.js server/test/admin.test.js server/test/funding.test.js server/test/account.test.js server/test/chain-wallet.test.js server/test/advanced.test.js server/test/coin-media.test.js server/test/market-realtime.test.js server/test/analytics.test.js server/test/trading-advanced.test.js server/test/bots.test.js",
+    "test": "node --test server/test/api.test.js server/test/admin.test.js server/test/funding.test.js server/test/account.test.js server/test/chain-wallet.test.js server/test/advanced.test.js server/test/coin-media.test.js server/test/market-realtime.test.js server/test/analytics.test.js server/test/trading-advanced.test.js server/test/bots.test.js server/test/deployment-isolation.test.js",
     "account:e2e": "node scripts/e2e-account.mjs",
     "onchain:e2e": "node scripts/e2e-onchain.mjs",
     "trading:smoke": "node scripts/trading-smoke.mjs",

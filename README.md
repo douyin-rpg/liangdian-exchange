@@ -2,7 +2,7 @@
 
 > GitHub 仓库：<https://github.com/douyin-rpg/liangdian-exchange>。GitHub 会把非 ASCII 的仓库名归一化，因此仓库 slug 使用 `liangdian-exchange`，项目中文名为「亮点交易所」。
 
-> 当前线上入口：<https://coupon-platform110.vercel.app/>（Vercel 前端 + 香港 VPS 后端）。`coupon-platform110` 是沿用的 Vercel 项目名；项目已重新绑定新 GitHub 仓库，旧的抵扣券部署与环境变量已移除，旧 VPS 抵扣券容器、旧 HTTPS 站点也已停用。架构与回源说明见下文「Vercel 混合部署」。
+> 当前线上入口：<https://coupon-platform110.vercel.app/>（Vercel 前端 + 香港 VPS 后端）。`coupon-platform110` 是沿用的 Vercel 项目名；Vercel 项目内已重新绑定本 GitHub 仓库，旧的抵扣券部署与环境变量已移除。香港 VPS 上同时运行着另一个独立的抵扣券（huiqiang）项目；Lumen 使用独立容器、端口、Nginx 站点与数据卷，不动对方的容器、配置或数据。架构与回源说明见下文「Vercel 混合部署」及「香港 VPS 多项目隔离边界」。
 
 一体化数字资产交易平台：公开市场行情、零余额开户、三级团队返利、分层 KYC、USDT 链上钱包、币币兑换、永续合约、抵押借币、资产分析与个人收益率报告、后台审核与审计。前端无打包步骤，后端为原生 Node.js ESM + SQLite，随项目自带全部资源。
 
@@ -182,13 +182,36 @@ docker compose logs -f lumen
 
 ### Vercel 混合部署（当前线上方案）
 
-线上地址为 <https://coupon-platform110.vercel.app/>。前端静态文件由 Vercel 托管；Vercel 无法承载长连接/SSE 与本地 SQLite，因此 `/api/*` 通过 `vercel.json` 的 external rewrite 回源到香港 VPS 的 nginx（80），再到绑定在 `127.0.0.1:4317` 的 Lumen Docker 容器。数据库与助记词保存在 VPS 的 `lumen-exchange_lumen_data` 卷中，单实例运行。
+线上地址为 <https://coupon-platform110.vercel.app/>。前端静态文件由 Vercel 托管；Vercel 无法承载长连接/SSE 与本地 SQLite，因此 `/api/*` 通过 `vercel.json` 的 external rewrite 回源到香港 VPS 的 Lumen 专用 nginx 端口 `8080`，再到绑定在 `127.0.0.1:4317` 的 Lumen Docker 容器。数据库与助记词保存在 VPS 的 `lumen-exchange_lumen_data` 卷中，单实例运行。
 
-- `vercel.json`：`outputDirectory: public`、`framework: null`（纯静态，无安装/构建步骤）；`/download`、`/install` → `/download.html`；`/api/(.*)` → `http://103.233.251.113/api/$1`。更改 VPS 地址时同步改这条 rewrite。
-- 回源 nginx 的完整示例见 [`deploy/nginx-lumen-origin.conf`](deploy/nginx-lumen-origin.conf)。关键是 `proxy_set_header X-Forwarded-Proto https;`：浏览器从 Vercel 以 HTTPS 访问，而回源是 HTTP；不覆盖该头会让登录/注册等 POST 被后端 `ORIGIN_NOT_ALLOWED` 拒绝。`/api/stream` 等 SSE 依赖 `proxy_buffering off;` 与长读超时。
-- Vercel 项目已绑定 GitHub `douyin-rpg/liangdian-exchange` 的 `main` 分支，推送会触发自动部署。`vc deploy --prod --yes` 可直接发布当前静态前端与 rewrite。旧 `coupon-platform` 仓库连接、9 个旧环境变量与 15 个旧部署已清理；旧 VPS 抵扣券容器已停、它的 `huiqiang.conf` 已从 nginx `sites-enabled` 移除，443 不再监听。Vercel 项目 slug 仍为 `coupon-platform110`（只改绑定与内容，不删项目）。
+- `vercel.json`：`outputDirectory: public`、`framework: null`（纯静态，无安装/构建步骤）；`/download`、`/install` → `/download.html`；`/api/(.*)` → `http://103.233.251.113:8080/api/$1`。更改 VPS 地址时同步改这条 rewrite。
+- 回源 nginx 的完整示例见 [`deploy/nginx-lumen-origin.conf`](deploy/nginx-lumen-origin.conf)。Lumen 只监听独立端口 `8080`，仅 `/api/` 走反代，`/` 返回 404；不占用或覆盖 80/443。关键是 `proxy_set_header X-Forwarded-Proto https;`：浏览器从 Vercel 以 HTTPS 访问，而回源是 HTTP；不覆盖该头会让登录/注册等 POST 被后端 `ORIGIN_NOT_ALLOWED` 拒绝。`/api/stream` 等 SSE 依赖 `proxy_buffering off;` 与长读超时。
+- Vercel 项目已绑定 GitHub `douyin-rpg/liangdian-exchange` 的 `main` 分支，推送会触发自动部署。`vc deploy --prod --yes` 可直接发布当前静态前端与 rewrite。Vercel 项目 slug 仍为 `coupon-platform110`（只改绑定与内容，不删项目）。香港 VPS 上的旧 `huiqiang-web` 容器与 `huiqiang.conf` 是另一个项目，仍运行在 `127.0.0.1:3000` 与它的 80/443 域名站点；Lumen 的部署、排障、清理脚本不得操作它们。
 - 生产 `/api/health` 应返回 `{"ok":true,"data":{"status":"ok","mode":"local","demoOnly":false,"name":"Lumen Exchange","walletMode":"onchain"}}`；`/api/markets` 应返回 43 个市场，`/api/stream` 应返回 `event: prices`。
 - 上线后验证：`npm run verify:vercel`（脚本 `scripts/vercel-production-smoke.mjs`，默认 `https://coupon-platform110.vercel.app`，可用 `VERCEL_BASE` 覆盖）。它会真实注册一个新用户，因此应在初始部署验收阶段运行，或在运行后清理数据库。10 项检查覆盖落地页、43 市场 JSON 代理、同源注册 POST、Cookie 会话、资产、现货台与手机 390px；截图和报告写入 `artifacts/vercel-production/`。
+
+### 香港 VPS 多项目隔离边界
+
+同一台香港 VPS（`103.233.251.113`）还承载另一个独立的抵扣券项目。两者只共用宿主机/内核与 Nginx 主进程，其余资源必须按下列归属保持隔离：
+
+| 资源 | Lumen（本仓库，唯一可管理） | 旧抵扣券（他人项目，只读观察，禁止改动） |
+|---|---|---|
+| Compose 项目 | `lumen-exchange` | `deploy`（`/opt/huiqiang/deploy`） |
+| 容器名 | `lumen-exchange`（Dockerfile image `lumen-exchange:latest`） | `huiqiang-web` |
+| 容器端口 | `127.0.0.1:4317` | `127.0.0.1:3000` |
+| Docker 网络 | `lumen-exchange_default` | `deploy_default` |
+| 数据卷 | `lumen-exchange_lumen_data` → `/app/data` | `deploy_front_errors` 及它的卷 |
+| Nginx | `/etc/nginx/sites-available/lumen-origin.conf`，启用名 `lumen-origin.conf`，独立监听 `8080`（IPv6 同理） | `/etc/nginx/sites-available/huiqiang.conf`，它的域名 `server_name` 使用 80/443 |
+| Nginx 日志 | `/var/log/nginx/lumen-origin.*.log` | 旧项目自己的日志 |
+| 公网入口 | Vercel `https://coupon-platform110.vercel.app/*` → 回源 `:8080`，仅 `/api/*` | 旧项目自己的域名与 Vercel 项目 |
+
+**后续改动必须遵守**
+
+1. 只在本项目目录 `/opt/lumen-exchange` 运行带显式项目名的 Compose 命令（如 `docker compose -p lumen-exchange ...`）；不要执行全局的 `docker system prune --volumes`、`docker container prune`、`docker network prune`、`docker volume prune`，不要使用 `--remove-orphans` 去清理其他目录的容器。
+2. 不修改/重命名/停止/删除/重建 `huiqiang-web`，不动 `/opt/huiqiang`、`deploy_default`、旧卷、旧 `/etc/nginx/sites-available/huiqiang.conf`、`sites-enabled` 中它的符号链接、它的证书、防火墙白名单和定时恢复任务。Lumen 的部署脚本只操作 `lumen-exchange` 资源，不得做全局 `docker restart`；Nginx 变更先 `nginx -t` 再 `systemctl reload nginx`。
+3. 端口占用固定：Lumen origin 专用宿主机端口 **8080**、Lumen 容器映射 `127.0.0.1:4317`；旧项目占 3000 与 80/443。更改回源端口必须同时改 [`vercel.json`](vercel.json) 和 nginx 服务器并做端到端验证，不可临时借用旧端口 `3000`。
+4. 修改部署相关文件后先跑 `npm test`（其中 `server/test/deployment-isolation.test.js` 静态检查本文件、Compose、Nginx 示例的隔离约束）；上机后运行只读守卫 `bash deploy/check-hk-isolation.sh`，任何 FAIL 都应先修复再发布。守卫只 `docker inspect`/`curl`/读取 Nginx 与测试配置，不会重启或修改任何容器。
+5. 改动 Nginx 后保留 Lumen 独立文件路径；不要在 Lumen 配置使用 `default_server`、80/443 的 `listen`、或任何指向 3000 的 `proxy_pass`。若将来迁移到自有域名/TLS，单独新建 Lumen 域名证书和 vhost，不复用旧站证书或配置。
 
 ## 技术结构
 
@@ -214,7 +237,7 @@ lumen-sandbox/
 ## 验证命令
 
 ```powershell
-# 后端单元/集成：73 项（或直接 npm test）
+# 后端单元/集成：74 项（或直接 npm test）
 node --test server/test/api.test.js server/test/admin.test.js server/test/funding.test.js server/test/account.test.js server/test/chain-wallet.test.js server/test/advanced.test.js server/test/coin-media.test.js server/test/market-realtime.test.js server/test/analytics.test.js server/test/trading-advanced.test.js server/test/bots.test.js
 
 # 重置后以默认链上模式启动，再跑链上界面验收
@@ -292,5 +315,5 @@ node scripts/bots-i18n-check.mjs
 - Binance 风格体验升级（2026-12-25）：顶部行情带改回 Lumen 自营 CSS 无缝横向滚动（两份等长 `.ribbon-group`、纯站内 `#/trade?symbol=…` 链接、实时价/涨跌；移除外链 CoinStats 脚本与 CSP 依赖），`scripts/binance-ui.mjs` 23/23（含移动端、两个 ticker 组、24 个站内链接、动画位移与自营小组件测试），`scripts/binance-trade.mjs` 12/12（1440 桌面订单簿 x=34/258px→K 线 x=302/792px→下单 x=1104/302px；7 个热门对；点 ETH 切换 `#/trade?symbol=ETH%2FUSDT` 后盘口/收益率同步；390 手机图表→下单→盘口，无溢出）。`artifacts/binance-redesign/` 含 `ui-report.json/trade-report.json` 及 `ticker-desktop.png`、`account-desktop-full.png`、`account-mobile.png`、`trade-terminal-desktop-full.png`、`trade-terminal-mobile.png` 等。账户通用新增 `account-performance` + 安全按钮、`data-account-ui=binance` 标记；`styles-account-binance.css` 为新页样式。五语词典新增热门/热门交易对并保持 trade/contracts/kyc 英文检查无中文残留。
 - 账户体验与 i18n 打磨（2026-12-25）：新增 8 款系统头像（`public/js/avatar.js`、`public/styles-profile.css`），资料设置可选头像/显示名称并即时同步到顶栏、侧栏和个人中心；账户 hero 与顶栏头像点击进入偏好设置；个人主页不再展示「未认证/已认证」徽标（认证列表入口保留）。修复低价/中宽屏下单区空列、手机 390px 充值地址面板浅色可读，以及顶栏新增头像造成的 1440px 横向溢出。`scripts/feedback-ui-smoke.mjs` **17/17**、`scripts/feedback-i18n-check.mjs` 账户/设置/交易三页英文无业务中文残留；五语词典重建为 **1215 条源文案 × 4 目标语言**并增加人工覆盖。此轮回归：后端 **63/63**、`scripts/binance-ui.mjs` **23/23**、`scripts/binance-trade.mjs` **12/12**。截图/报告在 `artifacts/feedback-round/`。
 - 专业现货下单与笔尖级打磨（2026-12-26）：交易台下单区新增「条件限价」`stop-limit`（触发价/委托价，最新价达到触发价前挂起、不冻结后按限价排队）与「只做 Maker」`postOnly`（价格可立即成交则拒绝下单并保留余额）；订单簿档位可点击填入限价；待触发/已触发/已撤销状态在委托与历史中区分。后端新增 `server/test/trading-advanced.test.js`（4 项），`npm test` 11 个测试文件共 **67/67**；`scripts/terminal-pro-smoke.mjs` **21/21**（三类型切换、post-only 拒绝/挂单/撤单、stop-limit 提交/API 字段/撤单历史、切回市价清理、桌面 1440 无溢出、手机 390 字段不越界）。五语词典更新至 **1227 条源文案 × 4 目标语言**，trade/contracts/kyc 英文检查无业务中文残留。截图与报告见 `artifacts/terminal-pro/`。
-- 交易机器人与模拟策略引擎（2026-12-26）：新增 `server/src/bots.js`，内置 5 种策略（`spot_grid` 现货网格、`futures_grid` 合约网格、`futures_martingale` 合约马丁格尔、`trend_following` 趋势跟踪、`cash_carry` 期现套利）；`trading_bots` 存储本金/估值/盈亏/参数，`bot_trades` 记录逐笔模拟成交，后台 tick 按 Gate.io 实时价格触发、合约类带强平与手续费、期现套利含资金费率，停止即把当前估值退回可用 USDT 并写资金流水。`server/test/bots.test.js`（6 项，含合约网格杠杆往返盈利与暴跌强平）使后端 `npm test` **73/73**；`scripts/bots-ui-smoke.mjs` **28/28**（桌面 1440 / 手机 390，创建现货网格 100 USDT → 可用 1000→900 → 停止回到 1000，详情/参数/成交区、合约页 4 张深度链接、无横向溢出、0 console error / 0 failed request）。五语词典扩至 **1324 条源文案 × 4 个目标语言**，`scripts/bots-i18n-check.mjs` 在策略市场、我的机器人、5 种策略创建弹窗英文界面均为 0 条业务中文残留，并修复英文导航在 1440px 下的 12px 横向溢出。报告与截图见 `artifacts/bots/`，Binance 官方帮助/学院资料对机器人市场与参数设计的调研记录见 `artifacts/bots/binance-research.md`。受控模拟，不连接任何真实交易所或自动真实下单。
-- Vercel 生产上线（2026-12-26）：Vercel 项目 `coupon-platform110` 改为「Vercel 静态前端 + 香港 VPS Docker 后端」，旧抵扣券环境变量、旧部署、旧 VPS 容器与旧 HTTPS nginx 站点均已清理。修复回源 `X-Forwarded-Proto` 后生产同源注册、Cookie 会话、资产接口、现货交易台与 390px 手机页均通过；`scripts/vercel-production-smoke.mjs` **10/10**，报告与截图见 `artifacts/vercel-production/`。生产数据卷已重新初始化，清理了冒烟测试用户。旧 `huiqiang` 文件与数据卷未删除，仅停用，便于后续备份或回滚。
+- 交易机器人与模拟策略引擎（2026-12-26）：新增 `server/src/bots.js`，内置 5 种策略（`spot_grid` 现货网格、`futures_grid` 合约网格、`futures_martingale` 合约马丁格尔、`trend_following` 趋势跟踪、`cash_carry` 期现套利）；`trading_bots` 存储本金/估值/盈亏/参数，`bot_trades` 记录逐笔模拟成交，后台 tick 按 Gate.io 实时价格触发、合约类带强平与手续费、期现套利含资金费率，停止即把当前估值退回可用 USDT 并写资金流水。`server/test/bots.test.js`（6 项，含合约网格杠杆往返盈利与暴跌强平）使后端 `npm test` 原有 **73/73**；`scripts/bots-ui-smoke.mjs` **28/28**（桌面 1440 / 手机 390，创建现货网格 100 USDT → 可用 1000→900 → 停止回到 1000，详情/参数/成交区、合约页 4 张深度链接、无横向溢出、0 console error / 0 failed request）。五语词典扩至 **1324 条源文案 × 4 个目标语言**，`scripts/bots-i18n-check.mjs` 在策略市场、我的机器人、5 种策略创建弹窗英文界面均为 0 条业务中文残留，并修复英文导航在 1440px 下的 12px 横向溢出。报告与截图见 `artifacts/bots/`，Binance 官方帮助/学院资料对机器人市场与参数设计的调研记录见 `artifacts/bots/binance-research.md`。受控模拟，不连接任何真实交易所或自动真实下单。
+- Vercel 生产上线（2026-12-26）：Vercel 项目 `coupon-platform110` 改为「Vercel 静态前端 + 香港 VPS Docker 后端」，Vercel 项目内的旧抵扣券环境变量与旧部署已移除。修复回源 `X-Forwarded-Proto` 后生产同源注册、Cookie 会话、资产接口、现货交易台与 390px 手机页均通过；`scripts/vercel-production-smoke.mjs` **10/10**，报告与截图见 `artifacts/vercel-production/`。香港 VPS 上另有一个 `huiqiang` 抵扣券项目同时运行，Lumen 只管理自己的 `lumen-exchange` Compose 项目、4317→8080 回源与专属 Nginx vhost，两个项目的容器、端口、网络、卷与配置必须隔离；只读守卫为 `deploy/check-hk-isolation.sh`。

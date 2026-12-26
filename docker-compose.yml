@@ -1,7 +1,15 @@
+name: lumen-exchange
+
 services:
   lumen:
     build: .
     image: lumen-exchange:latest
+    # Explicit names keep this stack separate from other Compose projects on
+    # the shared Hong Kong host. Never reuse another project's names here.
+    container_name: lumen-exchange
+    labels:
+      com.lumen.project: lumen-exchange
+      com.lumen.role: hk-origin
     restart: unless-stopped
     ports:
       - "127.0.0.1:4317:4317"
@@ -17,3 +25,10 @@ services:
 
 volumes:
   lumen_data:
+    # Keep the existing volume name so a Compose rename never loses production
+    # data (SQLite database + wallet mnemonic).
+    name: lumen-exchange_lumen_data
+
+networks:
+  default:
+    name: lumen-exchange_default
