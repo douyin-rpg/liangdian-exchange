@@ -3,13 +3,13 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Lumen Exchange: public market data, KYC accounts, tiered referral rebates, USDT TRC20/ERC20 on-chain wallet, spot trading, swaps, USDT-margined contracts, trading bots, crypto loans, lock-up products, portfolio analytics, browser-installable PWA, live customer support and an audited admin console.",
+  "description": "Lumen Exchange: real-time markets, KYC accounts, on-chain USDT wallet, spot trading, contracts, trading bots, VIP tiers, announcements, browser-installable PWA and an independent customer-care console with quick replies, voice alerts and configurable AI replies.",
   "engines": {
     "node": ">=22.5"
   },
   "scripts": {
     "start": "node server/src/index.js",
-    "test": "node --test server/test/api.test.js server/test/admin.test.js server/test/funding.test.js server/test/account.test.js server/test/chain-wallet.test.js server/test/advanced.test.js server/test/coin-media.test.js server/test/market-realtime.test.js server/test/analytics.test.js server/test/trading-advanced.test.js server/test/bots.test.js server/test/vip.test.js server/test/deployment-isolation.test.js",
+    "test": "node --test server/test/api.test.js server/test/admin.test.js server/test/funding.test.js server/test/account.test.js server/test/chain-wallet.test.js server/test/advanced.test.js server/test/coin-media.test.js server/test/market-realtime.test.js server/test/analytics.test.js server/test/trading-advanced.test.js server/test/bots.test.js server/test/vip.test.js server/test/deployment-isolation.test.js server/test/announcements.test.js server/test/support-assist.test.js",
     "account:e2e": "node scripts/e2e-account.mjs",
     "onchain:e2e": "node scripts/e2e-onchain.mjs",
     "trading:smoke": "node scripts/trading-smoke.mjs",
@@ -38,6 +38,8 @@
     "reset": "node server/src/reset.js",
     "vip:ui": "node scripts/vip-ui-smoke.mjs",
     "vip:mobile": "node scripts/vip-mobile-smoke.mjs",
-    "vip:admin": "node scripts/vip-admin-ui-smoke.mjs"
+    "vip:admin": "node scripts/vip-admin-ui-smoke.mjs",
+    "announcements:ui": "node scripts/announcements-ui-smoke.mjs",
+    "announcements:mobile": "node scripts/announcements-mobile-smoke.mjs"
   }
 }

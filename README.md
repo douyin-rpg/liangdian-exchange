@@ -54,6 +54,7 @@ Windows 也可以使用 `sandbox.cmd`：`start`、`reset`、`test`、`onchain-e2
 | VIP 等级与权益 | 参考币安 VIP 的 6 档等级（VIP 0–5）：按近 30 天现货成交额 + 合约开仓名义金额滚动评定，不收取购买费用。门槛 0 / 10,000 / 50,000 / 250,000 / 1,000,000 / 5,000,000 USDT；现货手续费 0.10% / 0.08% / 0.06% / 0.04% / 0.02% / 0.00%；单笔提现上限 100,000 / 150,000 / 250,000 / 500,000 / 1,000,000 / 2,000,000 USDT（依次为 VIP 0–5）。个人中心展示当前等级、距离下一级进度与完整权益表；交易台预计手续费随等级实时变化，提现校验使用该用户对应上限。手续费只对生效后的新成交生效，历史成交不追溯（订单保存 `fee_bps`）。 |
 | 管理后台 | 运营总览、用户管理（搜索、详情、停启用、可用余额调整）、资金审核、认证审核、业务规则、币种管理、锁仓产品管理、管理员与 TOTP 2FA、全链路审计日志。 |
 | 在线客服 | 登录后从主导航「客服」进入 `#/support`：规则型智能应答、充值/提现/身份认证/账户安全/交易等快捷问题、推荐追问、一键转人工、会话列表与新建咨询、等待接入提示、关闭/重开与 1–5 星评价。管理后台「客服工作台」`#/support` 提供 5 个 KPI、7 个筛选、搜索、会话详情抽屉、优先级、人工回复、关闭/重开、未读标记与全链路审计。智能应答由内置规则提供，不依赖外部大模型，也不替代人工审核结论。 |
+| 平台公告 | 登录后主导航「公告」进入 `#/announcements`：暗金专业公告中心，包含置顶最新公告、分类筛选（最新公告 / 产品更新 / 规则说明 / 风险提示 / 维护通知）、搜索、阅读计数、分页和文章详情；后台「平台公告」可新建草稿、编辑、发布、置顶、排序或删除，所有变更写入审计。内置上线、风险、充值、KYC、PWA 等种子公告。 |
 | 资产分析 | 资产页新增「个人收益率与资产分析」：累计收益率、累计盈亏、今日盈亏、净投入，并可进入独立的 `#/analytics` 资产分析报告。报告支持 1/7/30/90/180/360 天与自定义日期区间，展示总资产、累计/今日盈亏、区间资产变化、区间收益率、净转入转出、期初/期末资产、区间高低点、资产走势、资产构成、现货/合约交易分析、收益来源（邀请返利、锁仓、理财）和完整口径说明。资产快照每分钟自动采集，访问报告时也会补录；充提等外部资金流不计入收益。 |
 | 多语言 | 简体中文、English、日本語、한국어、Español；已保存的 `lumen_locale` 优先，未选择过语言时按浏览器语言（非中文环境默认 English）。新交易页面、合约、KYC 与收益率文案均接入五语。 |
 | 界面外观 | 默认 Gate.com 风格浅色皮肤（`data-skin="gate"`）：Gate 蓝主按钮、荧光黄绿主 CTA、黑色顶栏、白/浅蓝灰卡片与轻边框；前台与后台统一换肤。保留原有曜石黑、星云蓝、翡翠绿图表/强调配色与星链粒子动效；系统开启“减少动态效果”时动画关闭。 |
@@ -91,6 +92,13 @@ Service Worker 只缓存 Lumen 自身外壳和离线页（`lumen-shell-v1`），
 - 管理后台：`admin.html#/support`，界面在 `public/admin.html` 与 `public/admin-support.css`。运营人员可看 KPI、状态标签（all/open/waiting/assigned/priority/bot/closed）、搜索、打开会话详情、设优先级、回复、结束与重新打开；首次打开详情会清除未读标记；所有回复、关闭、重开、优先级变化写入后台审计。RBAC 中新增 `support:read` / `support:write`：超级管理员、运营可操作，审计员只读。
 - 数据表：`support_conversations`、`support_messages`，由 `initSupport(db)` 在启动时自动建表/迁移。消息角色为 `user` / `bot` / `agent` / `system`；一轮人工回复会把状态从 `waiting` 推进到 `assigned`，管理员结束进入 `closed`；用户或管理员可重开回 `waiting`/`assigned`。用户只能读写自己的会话（他人会话返回 404），后台接口走管理员会话鉴权。
 - 主要接口：`GET /api/support`、`POST /api/support/conversations`、`GET /api/support/conversations/:id`、`POST /api/support/conversations/:id/messages|escalate|reopen|close|rating`；`GET /api/admin/support`、`GET /api/admin/support/conversations/:id`、`POST .../reply|close|reopen`、`PATCH .../priority`。所有回复带 `adminName`；未读分为用户未读与管理端未读。
+- **独立客服控制台**：`public/support-console.html` + `public/js/support-console.js` + `public/styles-support-console.css`，从后台客服工作台可打开。三视图（会话收件箱 / 话术库 / AI 回复）固定左侧导航，顶部横栏支持提示音开关、中文/English 语音选择与试听，3 秒轮询自动刷新会话和未读；有新客户消息时播放 WebAudio 提示音并用浏览器 SpeechSynthesis 播报（支持 `zh-CN`、`zh-TW`、`en-US`）。独立登录复用管理员会话/Cookie，不依赖 admin.html 的页面脚本。
+- **快捷话术库**：`support_quick_replies` 表，默认包含问候、充值核查、提现进度、身份认证、确认转人工、结束语 6 条；控制台内可新增、编辑、启用/停用、排序、删除，回复会话时可一键填入回复框再发送。后台 API 包括 `/api/admin/support/quick-replies` 的列表、新建、编辑、删除。
+- **可配置 AI 回复**：`support_ai_settings` 表保存启用状态、OpenAI 兼容 Chat Completions 端点、模型、系统提示词及 API Key。控制台「AI 回复」页可保存配置、测试连接；API Key 只存服务端、不回显，页面仅显示是否已设置。启用后用户发给智能客服的非转人工消息优先走配置的接口；未启用、超时或请求失败会自动回退原有本地规则回复，不阻塞用户。AI 回复仍只读取会话文本，不会访问用户资金或替代人工审核。当前默认未配置、未启用外部 AI。
+
+## 平台公告
+
+`server/src/announcements.js` 管理公告数据与种子内容，表 `platform_announcements` 包含分类、状态、置顶、排序、摘要、正文、阅读数与发布时间；启动时自动建表并补齐初始公告。公开接口无需登录：`GET /api/announcements?category=&search=&page=&pageSize=`、`GET /api/announcements/:id`（仅已发布，记录阅读数）；后台接口 `GET/POST/PATCH/DELETE /api/admin/announcements` 受 `announcements:read` / `announcements:write` 权限和审计保护。前台页面在 `public/js/views/announcements.js`，样式 `public/styles-announcements.css`，主导航新增「公告」；管理页在 `public/admin.html` 的 `#/announcements`，样式 `public/admin-announcements.css`。暗色公告页使用更高优先级的 Gate 作用域样式覆盖浅色通配文字色，并对 1440、390 两档验证无横向溢出。
 
 ## 资产分析与个人收益率
 
@@ -217,7 +225,7 @@ docker compose logs -f lumen
 ## 技术结构
 
 - 运行时：Node.js ESM、`node:http`、`node:sqlite`、`fetch`。`server/vendor/ethers.umd.min.js`（v6.17.0）和 `server/vendor/tronweb.umd.cjs` 为本地打包的上链库，不访问 CDN。
-- 后端：`server/src/app.js` HTTP 路由；`db.js` 迁移与事务/余额；`services.js` 行情与交易；`funding.js` 资金订单；`chain-wallet.js` 链上地址、扫描、提现签名与确认；`account.js` 邀请、KYC、银行信息、团队；`coins.js` 平台币种目录、`coin-icons.js` 图标生成/校验、`kline.js` 蜡烛线、`market-candles.js` Gate.io 行情/K线；`swap.js` 币币兑换；`contracts.js` 永续合约；`loans.js` 借币；`lockup.js` 锁仓产品；`admin*.js` 角色权限、审计、2FA；`live-data.js` CoinGecko/CoinStats/Gate 聚合。
+- 后端：`server/src/app.js` HTTP 路由；`db.js` 迁移与事务/余额；`services.js` 行情与交易；`funding.js` 资金订单；`chain-wallet.js` 链上地址、扫描、提现签名与确认；`account.js` 邀请、KYC、银行信息、团队；`coins.js` 平台币种目录、`coin-icons.js` 图标生成/校验、`kline.js` 蜡烛线、`market-candles.js` Gate.io 行情/K线；`swap.js` 币币兑换；`contracts.js` 永续合约；`loans.js` 借币；`lockup.js` 锁仓产品；`vip.js` VIP 等级/费率/提现限额；`bots.js` 模拟策略机器人；`announcements.js` 平台公告；`support.js` 客服会话、快捷话术与 AI 回复；`admin*.js` 角色权限、审计、2FA；`live-data.js` CoinGecko/CoinStats/Gate 聚合。
 - 前端：`public/index.html` + `public/js/main.js` hash SPA、`public/js/views/*` 页面、`public/js/pro-chart.js` 专业 K 线（含触屏 pinch/拖动/轻触）、`public/js/theme.js` 主题、`public/js/ambient.js` 星链背景、`public/styles-pro.css` 终端视觉、`public/styles-gate.css` Gate 风浅色换肤、`public/styles-gate-trade.css` Gate 现货终端布局、`public/styles-gate-futures.css` Gate 永续合约终端布局、`public/js/i18n*.js` 五语、`public/js/vendor/qrcode.mjs` 本地二维码。后台 `public/admin.html`、`admin.js`、`admin.css`、`admin-extras.css`、`admin-gate.css`。
 - 数据库：SQLite WAL，默认 `data/sandbox.db`。新表包含 `app_settings`、`kyc_applications`、`bank_cards`、`referral_rebates`、`wallet_meta`、`wallet_deposit_addresses`、`wallet_chain_state`；`deposit_orders` / `withdrawal_orders` 扩展链上字段。
 - 测试：`server/test/*.test.js`；当前浏览器验收入口为 `scripts/trading-smoke.mjs`（兑换、合约、借币、后台币种/锁仓产品）、`scripts/contract-live-smoke.mjs`（真实行情 K 线、盘口、盘中保护价、内置字段锁定与自定义币种设置）、`scripts/e2e-account.mjs`（账号、KYC、团队、返利与钱包）和 `scripts/e2e-onchain.mjs`（默认链上钱包界面）。`scripts/e2e.mjs`、`scripts/admin-e2e.mjs`、`scripts/e2e-funding.mjs` 是旧界面脚本，仅作历史参考，不再作为当前验收依据。
@@ -238,7 +246,7 @@ lumen-sandbox/
 ## 验证命令
 
 ```powershell
-# 后端单元/集成：74 项（或直接 npm test）
+# 后端单元/集成：86 项（或直接 npm test，包含全部 15 个测试文件）
 node --test server/test/api.test.js server/test/admin.test.js server/test/funding.test.js server/test/account.test.js server/test/chain-wallet.test.js server/test/advanced.test.js server/test/coin-media.test.js server/test/market-realtime.test.js server/test/analytics.test.js server/test/trading-advanced.test.js server/test/bots.test.js
 
 # 重置后以默认链上模式启动，再跑链上界面验收
@@ -272,6 +280,10 @@ node scripts/gate-auth-markets-smoke.mjs
 # 在线客服 API（25 项）与用户端/客服工作台 UI（34 项）验收：重置后以默认 onchain 模式启动
 node scripts/support-api-smoke.mjs
 node scripts/support-ui-smoke.mjs
+
+# 平台公告 + 独立客服控制台 + 快捷话术/AI 配置：桌面 15 项、移动 8 项（会创建临时用户，需运行中的 onchain 服务）
+node scripts/announcements-ui-smoke.mjs
+node scripts/announcements-mobile-smoke.mjs
 
 # 资产分析概览/报告与浏览器交互：需以默认 onchain 模式启动；脚本会注册临时用户
 node scripts/analytics-ui-smoke.mjs
@@ -320,3 +332,4 @@ node scripts/bots-i18n-check.mjs
 - Vercel 生产上线（2026-12-26）：Vercel 项目 `coupon-platform110` 改为「Vercel 静态前端 + 香港 VPS Docker 后端」，Vercel 项目内的旧抵扣券环境变量与旧部署已移除。修复回源 `X-Forwarded-Proto` 后生产同源注册、Cookie 会话、资产接口、现货交易台与 390px 手机页均通过；`scripts/vercel-production-smoke.mjs` **10/10**，报告与截图见 `artifacts/vercel-production/`。香港 VPS 上另有一个 `huiqiang` 抵扣券项目同时运行，Lumen 只管理自己的 `lumen-exchange` Compose 项目、专属数据卷与独立 Nginx vhost，两个项目的容器、端口、网络、卷与配置必须隔离；只读守卫为 `deploy/check-hk-isolation.sh`。首次上线采用的 4317→8080 公网回源后被供应商上游阻断，已在下一节更新为独立 TLS SNI 的 443 回源。
 - 双项目隔离上线（2026-12-26）：Compose 显式 `name: lumen-exchange`、容器 `lumen-exchange`、独立网络 `lumen-exchange_default`、复用原卷 `lumen-exchange_lumen_data`（数据保留）。旧 `huiqiang-web`/3000 全程未重启或修改，旧域名仍 200。UFW 对 8080 的公网入站计数为 0（供应商在上游丢弃），Vercel 回源 502；因此为 Lumen 单独签发 `103-233-251-113.sslip.io` 的 Let's Encrypt 证书并新增独立 443 SNI vhost，`vercel.json` 改走该 HTTPS origin。后端测试 **74/74**；只读守卫 `bash deploy/check-hk-isolation.sh` **全部 PASS**（含 TLS origin 与旧站健康检查）。
 - VIP 等级、头像入口、防篡改充值地址（2026-12-26）：新增 `server/src/vip.js`（6 档等级、30 天成交额计算、手续费与提现限额）；`orders.fee_bps` 固化成交时费率，交易台、结算、个人中心统一使用。顶栏头像改链到个人中心 `#/account`。用户详情新增「充值地址管理」及管理员改址/恢复流程；`wallet_deposit_addresses.integrity_tag` 以 HMAC + 常量时间比较保护，链上扫描前也做完整性校验。`server/test/vip.test.js` 与 `chain-wallet.test.js` 新用例使后端 **76/76**；`scripts/vip-ui-smoke.mjs` **17/17**（桌面 VIP0/VIP1、手续费、顶栏/账户头像、提现上限）、`vip-mobile-smoke.mjs` **7/7**、`vip-admin-ui-smoke.mjs` **6/6**（改址、审计、恢复系统派生地址）。五语词典重建为 **1350 条源文案 × 4 目标语言**。截图/报告见 `artifacts/vip-ui/`。
+- 平台公告与客服增强（2026-12-26）：新增 `server/src/announcements.js`、`public/js/views/announcements.js`、`public/styles-announcements.css`、`public/admin-announcements.css`，以及独立客服控制台 `public/support-console.html`、`public/js/support-console.js`、`public/styles-support-console.css`。后台新增「平台公告」CRUD 与发布控制；客服新增快捷话术库、独立控制台、WebAudio 提示音、中/英/台湾国语 SpeechSynthesis 播报、历史会话自动刷新，以及可配置 OpenAI 兼容 AI 回复（未配置或失败自动回退规则）。`server/test/announcements.test.js` 与 `server/test/support-assist.test.js` 使后端 **86/86** 通过（15 个测试文件）；`scripts/announcements-ui-smoke.mjs` **15/15**、`scripts/announcements-mobile-smoke.mjs` **8/8**，覆盖公告后台新建/发布、公开公告列表与详情、独立客服控制台、语音/提示音控件、快捷话术与 AI 设置页面，0 console error。报告和截图位于 `artifacts/announcement-console/`。AI 回复默认关闭；启用后仍需管理员在控制台配置自己的兼容接口。

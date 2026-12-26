@@ -32,17 +32,17 @@ const ROLE_PERMISSIONS = Object.freeze({
     'admins:read', 'admins:write', 'finance:read', 'finance:review', 'finance:payout',
     'kyc:read', 'kyc:review', 'settings:read', 'settings:write',
     'coins:read', 'coins:write', 'lockups:read', 'lockups:write',
-    'support:read', 'support:write',
+    'support:read', 'support:write', 'announcements:read', 'announcements:write',
   ],
   operator: [
     'overview:read', 'users:read', 'users:write', 'audit:read', 'finance:read', 'finance:review',
     'kyc:read', 'kyc:review', 'settings:read', 'coins:read', 'coins:write',
-    'lockups:read', 'lockups:write', 'support:read', 'support:write',
+    'lockups:read', 'lockups:write', 'support:read', 'support:write', 'announcements:read', 'announcements:write',
   ],
   auditor: [
     'overview:read', 'users:read', 'audit:read', 'finance:read', 'kyc:read', 'settings:read',
     'coins:read', 'lockups:read',
-    'support:read',
+    'support:read', 'announcements:read',
   ],
 });
 

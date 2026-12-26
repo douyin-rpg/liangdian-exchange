@@ -56,6 +56,7 @@ const NAV = [
   { key: 'overview', label: '运营总览', icon: 'grid', permission: 'overview:read' },
   { key: 'users', label: '用户管理', icon: 'users', permission: 'users:read' },
   { key: 'support', label: '客服工作台', icon: 'chat', permission: 'support:read' },
+  { key: 'announcements', label: '平台公告', icon: 'file', permission: 'announcements:read' },
   { key: 'finance', label: '资金审核', icon: 'wallet', permission: 'finance:read' },
   { key: 'kyc', label: '认证审核', icon: 'file', permission: 'kyc:read' },
   { key: 'rules', label: '业务规则', icon: 'sliders', permission: 'settings:read' },
@@ -102,6 +103,13 @@ const ACTION_LABELS = {
   'support.closed': '关闭客服会话',
   'support.reopened': '重开客服会话',
   'support.priority_changed': '调整客服优先级',
+  'support.quick_reply_created': '新增客服快捷话术',
+  'support.quick_reply_updated': '更新客服快捷话术',
+  'support.quick_reply_deleted': '删除客服快捷话术',
+  'support.ai_settings_updated': '更新 AI 客服接口',
+  'announcement.created': '发布平台公告',
+  'announcement.updated': '更新平台公告',
+  'announcement.deleted': '删除平台公告',
 };
 
 const AUDIT_ACTIONS = Object.entries(ACTION_LABELS);
@@ -132,6 +140,7 @@ const state = {
   pending2fa: null,
   userQuery: { search: '', status: 'all', page: 1 },
   supportQuery: { search: '', status: 'all', page: 1 },
+  announcementsQuery: { search: '', status: 'all', page: 1 },
   auditQuery: { search: '', outcome: 'all', action: '', page: 1 },
   loginNotice: null,
 };
@@ -567,6 +576,13 @@ async function loadPage(route) {
       state.supportQuery.search = data.search ?? state.supportQuery.search;
       state.supportQuery.status = data.status ?? state.supportQuery.status;
       renderSupportWorkbench(view, data);
+    } else if (route === 'announcements') {
+      if (!can('announcements:read')) { history.replaceState(null, '', '#/overview'); state.route = 'overview'; await loadPage('overview'); return; }
+      const data = await api(`/api/admin/announcements?${queryString({ ...state.announcementsQuery, pageSize: 20 })}`);
+      if (seq !== loadSeq || !state.admin) return;
+      state.announcements = data;
+      state.announcementsQuery.page = data.page;
+      renderAnnouncementsAdmin(view, data);
     } else if (route === 'finance') {
       if (!can('finance:read')) { history.replaceState(null, '', '#/overview'); state.route = 'overview'; await loadPage('overview'); return; }
       const [summary, deposits, withdrawals] = await Promise.all([
@@ -652,6 +668,7 @@ function actionIcon(action) {
   if (action === 'user.balance_adjusted') return 'wallet';
   if (action?.startsWith('user.')) return 'users';
   if (action?.startsWith('admin.')) return 'key';
+  if (action?.startsWith('announcement.')) return 'file';
   return 'file';
 }
 
@@ -2295,7 +2312,7 @@ function renderSupportWorkbench(view, data) {
   view.innerHTML = `
     <div class="page-head finance-head support-workbench-head">
       <div><p class="eyebrow">CUSTOMER CARE / WORKBENCH</p><h1>客服工作台</h1><p>集中处理用户咨询与人工工单。智能客服 7×24 小时在线，转人工后由运营或超级管理员在这里回复。</p></div>
-      <div class="page-head-actions"><span class="badge badge-green">${icon('headset', 13)} 客服队列在线</span><button class="btn btn-sm" type="button" data-action="refresh-support">${icon('refresh', 14)}刷新数据</button></div>
+      <div class="page-head-actions"><span class="badge badge-green">${icon('headset', 13)} 客服队列在线</span><a class="btn btn-sm btn-primary" href="/support-console.html" target="_blank" rel="noopener">${icon('external', 14)}独立客服工作台</a><button class="btn btn-sm" type="button" data-action="refresh-support">${icon('refresh', 14)}刷新数据</button></div>
     </div>
     <section class="kpi-grid support-kpis" aria-label="客服指标">${kpis}</section>
     <section class="a-panel finance-panel support-panel">
@@ -2465,6 +2482,99 @@ async function openSupportConversation(id) {
     closeOverlay(overlay);
     toast(error.message, 'error');
   }
+}
+
+/* ---------- Platform announcements ---------- */
+
+const ANNOUNCEMENT_KINDS = [
+  ['latest', '最新公告'],
+  ['product', '产品更新'],
+  ['rules', '规则说明'],
+  ['risk', '风险提示'],
+  ['maintenance', '维护通知'],
+];
+
+function renderAnnouncementsAdmin(view, data) {
+  const items = data.items || [];
+  const query = state.announcementsQuery;
+  const stats = data.stats || {};
+  const canWrite = can('announcements:write');
+  const tabs = [['all', '全部公告'], ['published', '已发布'], ['draft', '草稿']].map(([key, label]) =>
+    `<button class="support-filter${query.status === key ? ' is-active' : ''}" type="button" data-announcement-status="${key}">${label}<span>${formatNumber(key === 'all' ? (data.total || 0) : (stats[key] || 0), 0)}</span></button>`).join('');
+  const rows = items.map((item) => {
+    const kind = ANNOUNCEMENT_KINDS.find(([key]) => key === item.category)?.[1] || item.categoryLabel || item.category;
+    return `<tr data-announcement-row="${item.id}">
+      <td><div class="ann-admin-title"><strong>${item.pinned ? `${icon('file', 13)} ` : ''}${esc(item.title)}</strong><small>${esc(item.summary || '未填写摘要')}</small></div></td>
+      <td>${esc(kind)}</td>
+      <td><span class="badge ${item.status === 'published' ? 'badge-green' : 'badge-gray'}">${item.status === 'published' ? '已发布' : '草稿'}</span></td>
+      <td>${esc(dateTime(item.publishedAt))}</td>
+      <td>${formatNumber(item.viewCount || 0, 0)}</td>
+      <td class="align-right"><div class="row-actions">${canWrite ? `<button class="link-arrow" type="button" data-announcement-edit="${item.id}">${icon('file', 13)}编辑</button><button class="link-arrow" type="button" data-announcement-delete="${item.id}" data-announcement-name="${esc(item.title)}" style="color:#f35b69">${icon('x', 13)}删除</button>` : '<span class="cell-note">只读</span>'}</div></td>
+    </tr>`;
+  }).join('');
+  const page = Number(data.page) || 1;
+  const totalPages = Number(data.totalPages) || 1;
+  view.innerHTML = `
+    <div class="page-head finance-head support-workbench-head">
+      <div><p class="eyebrow">CONTENT / PLATFORM ANNOUNCEMENTS</p><h1>平台公告</h1><p>发布最新动态、产品更新、规则说明、风险提示与维护通知。已发布公告会即时展示在前台「公告」页面。</p></div>
+      <div class="page-head-actions">${canWrite ? `<button class="btn btn-sm btn-primary" type="button" data-announcement-create>${icon('plus', 14)}新建公告</button>` : ''}<button class="btn btn-sm" type="button" data-action="refresh-announcements">${icon('refresh', 14)}刷新</button></div>
+    </div>
+    <section class="a-panel finance-panel ann-admin-panel">
+      ${panelHead('ANNOUNCEMENTS', '公告管理', `共 ${formatNumber(data.total || 0, 0)} 条公告 · 置顶优先，其次按发布时间显示`, `<span class="badge badge-gray">${formatNumber(stats.published || 0, 0)} 已发布 · ${formatNumber(stats.draft || 0, 0)} 草稿</span>`)}
+      <div class="support-toolbar">
+        <div class="support-filters" role="tablist" aria-label="按状态筛选公告">${tabs}</div>
+        <form class="support-search-form" id="announcements-search-form" role="search">
+          <label class="sr-only" for="announcements-search-input">搜索公告</label>
+          ${icon('search', 15)}<input class="a-input" id="announcements-search-input" name="search" value="${esc(query.search || '')}" placeholder="搜索标题、摘要或正文" maxlength="80" autocomplete="off">
+          <button class="btn btn-sm btn-primary" type="submit">搜索</button>
+        </form>
+      </div>
+      ${items.length ? `<div class="table-scroll"><table class="a-table finance-table ann-admin-table"><thead><tr><th>标题 / 摘要</th><th>分类</th><th>状态</th><th>发布时间</th><th>阅读</th><th class="align-right">操作</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<div class="empty-state support-empty"><span class="empty-icon">${icon('file', 22)}</span><h3>暂无匹配的公告</h3><p>调整搜索条件，或新建第一条平台公告。</p></div>`}
+      <div class="support-pager"><span>${icon('info', 13)} 前台仅显示已发布内容；草稿仅后台可见。</span><div class="support-pager-buttons"><button class="btn btn-sm" type="button" data-announcement-page="${page - 1}" ${page <= 1 ? 'disabled' : ''}>${icon('chevronLeft', 14)}上一页</button><span>第 ${formatNumber(page, 0)} / ${formatNumber(totalPages, 0)} 页</span><button class="btn btn-sm" type="button" data-announcement-page="${page + 1}" ${page >= totalPages ? 'disabled' : ''}>下一页${icon('chevronRight', 14)}</button></div></div>
+    </section>`;
+  view.querySelector('[data-action="refresh-announcements"]')?.addEventListener('click', () => loadPage('announcements'));
+  view.querySelectorAll('[data-announcement-status]').forEach((btn) => btn.addEventListener('click', () => { state.announcementsQuery.status = btn.dataset.announcementStatus; state.announcementsQuery.page = 1; loadPage('announcements'); }));
+  view.querySelectorAll('[data-announcement-page]').forEach((btn) => btn.addEventListener('click', () => { state.announcementsQuery.page = Number(btn.dataset.announcementPage); loadPage('announcements'); }));
+  view.querySelector('#announcements-search-form')?.addEventListener('submit', (event) => { event.preventDefault(); state.announcementsQuery.search = String(event.currentTarget.querySelector('input')?.value || '').trim(); state.announcementsQuery.page = 1; loadPage('announcements'); });
+  view.querySelector('[data-announcement-create]')?.addEventListener('click', () => openAnnouncementEditor(null));
+  view.querySelectorAll('[data-announcement-edit]').forEach((btn) => btn.addEventListener('click', () => openAnnouncementEditor(items.find((item) => item.id === Number(btn.dataset.announcementEdit)))));
+  view.querySelectorAll('[data-announcement-delete]').forEach((btn) => btn.addEventListener('click', async () => {
+    if (!window.confirm(`确认删除公告「${btn.dataset.announcementName}」？此操作不可撤销。`)) return;
+    btn.disabled = true;
+    try { await api(`/api/admin/announcements/${btn.dataset.announcementDelete}`, { method: 'DELETE' }); toast('公告已删除'); await loadPage('announcements'); } catch (error) { toast(error.message, 'error'); btn.disabled = false; }
+  }));
+}
+
+function openAnnouncementEditor(item = null) {
+  const editing = Boolean(item);
+  const overlay = addOverlay(`
+    <div class="ann-admin-modal">
+      <div class="support-drawer-head"><div><p class="eyebrow">${editing ? 'EDIT ANNOUNCEMENT' : 'NEW ANNOUNCEMENT'}</p><h2>${editing ? '编辑公告' : '新建平台公告'}</h2><p class="support-drawer-sub">${editing ? esc(item.title) : '发布后即时出现在前台公告中心'}</p></div><button class="modal-close" type="button" data-action="close-overlay" aria-label="关闭">${icon('x', 18)}</button></div>
+      <form id="announcement-editor-form" class="ann-admin-form">
+        <label for="ann-edit-title">公告标题</label><input id="ann-edit-title" class="a-input" name="title" maxlength="120" required value="${esc(item?.title || '')}" placeholder="例如：合约交易规则更新说明">
+        <div class="ann-admin-form-row">
+          <div><label for="ann-edit-category">公告分类</label><select id="ann-edit-category" class="a-input" name="category">${ANNOUNCEMENT_KINDS.map(([key, label]) => `<option value="${key}" ${item?.category === key ? 'selected' : ''}>${label}</option>`).join('')}</select></div>
+          <div><label for="ann-edit-status">发布状态</label><select id="ann-edit-status" class="a-input" name="status"><option value="published" ${item?.status !== 'draft' ? 'selected' : ''}>立即发布</option><option value="draft" ${item?.status === 'draft' ? 'selected' : ''}>保存草稿</option></select></div>
+        </div>
+        <div class="ann-admin-form-row"><div><label for="ann-edit-published">发布时间（可选）</label><input id="ann-edit-published" class="a-input" type="datetime-local" name="publishedAt"></div><label class="ann-admin-check"><input type="checkbox" name="pinned" ${item?.pinned ? 'checked' : ''}> 置顶显示</label></div>
+        <label for="ann-edit-summary">摘要</label><input id="ann-edit-summary" class="a-input" name="summary" maxlength="300" value="${esc(item?.summary || '')}" placeholder="一句话概括这条公告">
+        <label for="ann-edit-body">正文 <small>支持分段，空行即新段落</small></label><textarea id="ann-edit-body" class="a-input ann-admin-body" name="body" rows="12" maxlength="20000" required placeholder="输入公告正文…">${esc(item?.body || '')}</textarea>
+        <div class="ann-admin-form-foot"><span>${icon('info', 13)} 已发布公告及时向前台用户展示；所有改动写入后台审计日志。</span><div><button class="btn btn-sm" type="button" data-action="close-overlay">取消</button><button class="btn btn-sm btn-primary" type="submit">${editing ? '保存修改' : '发布公告'}</button></div></div>
+      </form>
+    </div>`, { label: '公告编辑器' });
+  const form = overlay.querySelector('#announcement-editor-form');
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const fd = new FormData(form);
+    const payload = { title: fd.get('title'), category: fd.get('category'), status: fd.get('status'), pinned: form.querySelector('[name="pinned"]').checked, summary: fd.get('summary'), body: fd.get('body') };
+    if (fd.get('publishedAt')) payload.publishedAt = fd.get('publishedAt');
+    const submit = form.querySelector('button[type="submit"]');
+    submit.disabled = true;
+    try {
+      await api(editing ? `/api/admin/announcements/${item.id}` : '/api/admin/announcements', { method: editing ? 'PATCH' : 'POST', body: payload });
+      closeOverlay(overlay); toast(editing ? '公告已更新' : '公告已发布'); await loadPage('announcements');
+    } catch (error) { toast(error.message, 'error'); submit.disabled = false; }
+  });
 }
 
 /* ---------- Overlay helpers ---------- */

@@ -56,11 +56,24 @@ import {
 import {
   adminSupportOverview,
   closeSupportConversationAsAdmin,
+  createSupportQuickReply,
+  deleteSupportQuickReply,
   getAdminSupportConversation,
+  getSupportAiSettings,
+  listSupportQuickReplies,
   reopenSupportConversationAsAdmin,
   replyToSupportConversation,
+  saveSupportAiSettings,
   setSupportConversationPriority,
+  testSupportAiConnection,
+  updateSupportQuickReply,
 } from './support.js';
+import {
+  createAnnouncement,
+  deleteAnnouncement,
+  listAdminAnnouncements,
+  updateAnnouncement,
+} from './announcements.js';
 
 const LOGIN_WINDOW_MS = 10 * 60 * 1000;
 const LOGIN_MAX_FAILURES = 5;
@@ -634,6 +647,53 @@ export function createAdminRouter({ db, config, readJson, ok, getDataStatus = ()
       return;
     }
 
+    if (method === 'GET' && pathname === '/api/admin/announcements') {
+      requireAdmin('announcements:read');
+      ok(res, listAdminAnnouncements(db, {
+        status: url.searchParams.get('status') || 'all',
+        search: url.searchParams.get('search') || '',
+        page: url.searchParams.get('page'),
+        pageSize: url.searchParams.get('pageSize'),
+      }));
+      return;
+    }
+
+    if (method === 'POST' && pathname === '/api/admin/announcements') {
+      const current = requireAdmin('announcements:write');
+      const body = await readJson(req);
+      const created = createAnnouncement(db, body);
+      recordAudit(db, {
+        actor: current, action: 'announcement.created', targetType: 'announcement', targetId: String(created.id),
+        summary: `发布平台公告「${created.title}」`, detail: { status: created.status, category: created.category }, req,
+      });
+      ok(res, created, 201);
+      return;
+    }
+
+    const adminAnnouncementMatch = pathname.match(/^\/api\/admin\/announcements\/(\d+)$/);
+    if (method === 'PATCH' && adminAnnouncementMatch) {
+      const current = requireAdmin('announcements:write');
+      const id = parseId(adminAnnouncementMatch[1]);
+      const updated = updateAnnouncement(db, id, await readJson(req));
+      recordAudit(db, {
+        actor: current, action: 'announcement.updated', targetType: 'announcement', targetId: String(id),
+        summary: `更新平台公告「${updated.title}」`, detail: { status: updated.status, category: updated.category }, req,
+      });
+      ok(res, updated);
+      return;
+    }
+    if (method === 'DELETE' && adminAnnouncementMatch) {
+      const current = requireAdmin('announcements:write');
+      const id = parseId(adminAnnouncementMatch[1]);
+      const removed = deleteAnnouncement(db, id);
+      recordAudit(db, {
+        actor: current, action: 'announcement.deleted', targetType: 'announcement', targetId: String(id),
+        summary: `删除平台公告「${removed.title}」`, detail: {}, req,
+      });
+      ok(res, removed);
+      return;
+    }
+
     if (method === 'GET' && pathname === '/api/admin/support') {
       requireAdmin('support:read');
       ok(res, adminSupportOverview(db, {
@@ -703,6 +763,52 @@ export function createAdminRouter({ db, config, readJson, ok, getDataStatus = ()
         summary: `调整客服会话 #${id} 优先级`, detail: { priority: result.conversation.priority }, req,
       });
       ok(res, result);
+      return;
+    }
+
+    if (method === 'GET' && pathname === '/api/admin/support/quick-replies') {
+      requireAdmin('support:read');
+      ok(res, { items: listSupportQuickReplies(db) });
+      return;
+    }
+    if (method === 'POST' && pathname === '/api/admin/support/quick-replies') {
+      const current = requireAdmin('support:write');
+      const created = createSupportQuickReply(db, await readJson(req));
+      recordAudit(db, { actor: current, action: 'support.quick_reply_created', targetType: 'quick_reply', targetId: String(created.id), summary: `新增快捷话术「${created.title}」`, detail: {}, req });
+      ok(res, created, 201);
+      return;
+    }
+    const adminQuickReplyMatch = pathname.match(/^\/api\/admin\/support\/quick-replies\/(\d+)$/);
+    if (method === 'PATCH' && adminQuickReplyMatch) {
+      const current = requireAdmin('support:write');
+      const updated = updateSupportQuickReply(db, parseId(adminQuickReplyMatch[1]), await readJson(req));
+      recordAudit(db, { actor: current, action: 'support.quick_reply_updated', targetType: 'quick_reply', targetId: String(updated.id), summary: `更新快捷话术「${updated.title}」`, detail: {}, req });
+      ok(res, updated);
+      return;
+    }
+    if (method === 'DELETE' && adminQuickReplyMatch) {
+      const current = requireAdmin('support:write');
+      const removed = deleteSupportQuickReply(db, parseId(adminQuickReplyMatch[1]));
+      recordAudit(db, { actor: current, action: 'support.quick_reply_deleted', targetType: 'quick_reply', targetId: String(removed.id), summary: '删除客服快捷话术', detail: {}, req });
+      ok(res, removed);
+      return;
+    }
+
+    if (method === 'GET' && pathname === '/api/admin/support/ai-settings') {
+      requireAdmin('support:read');
+      ok(res, getSupportAiSettings(db));
+      return;
+    }
+    if (method === 'PUT' && pathname === '/api/admin/support/ai-settings') {
+      const current = requireAdmin('support:write');
+      const saved = saveSupportAiSettings(db, await readJson(req));
+      recordAudit(db, { actor: current, action: 'support.ai_settings_updated', targetType: 'support', targetId: 'ai', summary: saved.enabled ? '更新并启用 AI 客服接口' : '更新 AI 客服接口设置', detail: { enabled: saved.enabled, model: saved.model }, req });
+      ok(res, saved);
+      return;
+    }
+    if (method === 'POST' && pathname === '/api/admin/support/ai-settings/test') {
+      requireAdmin('support:write');
+      ok(res, await testSupportAiConnection(db, await readJson(req)));
       return;
     }
 

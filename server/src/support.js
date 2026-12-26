@@ -41,6 +41,24 @@ const SUPPORT_SCHEMA = `
   );
   CREATE INDEX IF NOT EXISTS idx_support_messages_conversation
     ON support_messages(conversation_id, id);
+  CREATE TABLE IF NOT EXISTS support_quick_replies (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    content TEXT NOT NULL,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    enabled INTEGER NOT NULL DEFAULT 1,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS support_ai_settings (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    enabled INTEGER NOT NULL DEFAULT 0,
+    endpoint TEXT NOT NULL DEFAULT '',
+    model TEXT NOT NULL DEFAULT '',
+    api_key TEXT NOT NULL DEFAULT '',
+    system_prompt TEXT NOT NULL DEFAULT '',
+    updated_at INTEGER NOT NULL
+  );
 `;
 
 export const SUPPORT_TOPICS = Object.freeze([
@@ -320,6 +338,21 @@ function detectIntent(db, text) {
 
 export function initSupport(db) {
   db.exec(SUPPORT_SCHEMA);
+  const replies = Number(db.prepare('SELECT COUNT(*) AS n FROM support_quick_replies').get()?.n || 0);
+  if (replies === 0) {
+    const seedAt = Date.now();
+    const items = [
+      ['问候', '您好，我是 Lumen 在线客服。请问有什么可以帮您？'],
+      ['充值核查', '您好，请提供充值交易哈希（TxID）、网络（TRC20 / ERC20）和转账金额，我们马上为您核查。'],
+      ['提现进度', '您好，提现需先完成 Lv1 基础认证并绑定地址。请提供提现编号，我们会尽快为您查询审核进度。'],
+      ['身份认证', '请提交清晰、完整且在有效期内的证件照片；Lv1 基础认证审核通过后即可申请提现。'],
+      ['确认转人工', '已为您转接人工客服，请稍候。'],
+      ['结束语', '感谢您的咨询。如还有其他问题，可随时重新打开会话或新建咨询。'],
+    ];
+    const insert = db.prepare('INSERT INTO support_quick_replies (title, content, sort_order, enabled, created_at, updated_at) VALUES (?, ?, ?, 1, ?, ?)');
+    items.forEach(([title, content], index) => insert.run(title, content, (index + 1) * 10, seedAt, seedAt));
+  }
+  db.prepare(`INSERT OR IGNORE INTO support_ai_settings (id, updated_at) VALUES (1, ?)`).run(Date.now());
 }
 
 export function supportOverview(db, userId) {
@@ -393,8 +426,9 @@ function escalateInside(db, conversationId, { reason = '用户请求转人工客
   );
 }
 
-export function sendSupportMessage(db, userId, conversationId, input = {}) {
+export async function sendSupportMessage(db, userId, conversationId, input = {}) {
   const body = cleanMessage(input.body);
+  let botMode = false;
   withTransaction(db, () => {
     const row = ownedConversationRow(db, userId, conversationId);
     if (row.status === 'closed') {
@@ -403,19 +437,9 @@ export function sendSupportMessage(db, userId, conversationId, input = {}) {
     const now = Date.now();
     insertMessage(db, conversationId, 'user', body, { createdAt: now });
     if (row.status === 'bot') {
-      const intent = detectIntent(db, body);
-      if (intent.id === 'human') {
-        db.prepare('UPDATE support_conversations SET updated_at = ?, last_message_at = ?, user_last_read_at = ? WHERE id = ?')
-          .run(now, now, now, conversationId);
-        escalateInside(db, conversationId, { reason: '用户主动请求人工客服' });
-        return;
-      }
-      insertMessage(db, conversationId, 'bot', intent.answer, { meta: intent.meta, createdAt: now });
-      db.prepare(`
-        UPDATE support_conversations
-        SET updated_at = ?, last_message_at = ?, user_last_read_at = ?, unread_user = 0
-        WHERE id = ?
-      `).run(now, now, now, conversationId);
+      botMode = true;
+      db.prepare('UPDATE support_conversations SET updated_at = ?, last_message_at = ?, user_last_read_at = ? WHERE id = ?')
+        .run(now, now, now, conversationId);
     } else {
       db.prepare(`
         UPDATE support_conversations
@@ -425,7 +449,159 @@ export function sendSupportMessage(db, userId, conversationId, input = {}) {
       `).run(now, now, now, conversationId);
     }
   });
+  if (botMode) {
+    const intent = detectIntent(db, body);
+    if (intent.id === 'human') {
+      withTransaction(db, () => {
+        const row = ownedConversationRow(db, userId, conversationId);
+        if (row.status === 'bot') escalateInside(db, conversationId, { reason: '用户主动请求人工客服' });
+      });
+      return getSupportConversation(db, userId, conversationId);
+    }
+    let answer = intent.answer;
+    let meta = intent.meta || {};
+    const ai = readAiSettings(db);
+    if (ai.enabled && ai.apiKey && ai.endpoint && ai.model) {
+      try {
+        const history = db.prepare('SELECT sender, body FROM support_messages WHERE conversation_id = ? ORDER BY id DESC LIMIT 16').all(conversationId).reverse();
+        const messages = [{ role: 'system', content: ai.systemPrompt }];
+        for (const item of history) {
+          if (item.sender === 'user') messages.push({ role: 'user', content: item.body });
+          else if (item.sender === 'bot' || item.sender === 'agent') messages.push({ role: 'assistant', content: item.body });
+        }
+        const aiText = await callSupportAi(ai, messages);
+        if (aiText) { answer = aiText; meta = { ...meta, generatedBy: 'ai' }; }
+      } catch {
+        meta = { ...meta, generatedBy: 'rules', aiFallback: true };
+      }
+    }
+    withTransaction(db, () => {
+      const row = ownedConversationRow(db, userId, conversationId);
+      if (row.status !== 'bot') return;
+      insertMessage(db, conversationId, 'bot', answer, { meta, createdAt: Date.now() });
+      db.prepare('UPDATE support_conversations SET updated_at = ?, last_message_at = ?, user_last_read_at = ?, unread_user = 0 WHERE id = ?')
+        .run(Date.now(), Date.now(), Date.now(), conversationId);
+    });
+  }
   return getSupportConversation(db, userId, conversationId);
+}
+
+/* ---------- AI settings and agent quick replies ---------- */
+
+const DEFAULT_AI_PROMPT = '你是 Lumen Exchange 的在线客服。请用简洁、友善、准确的中文回答用户关于充值、提现、KYC、交易、合约、机器人和 PWA 安装的问题。不要承诺收益，不要索要密码、验证码或私钥；遇到账户调查或投诉，请引导用户转人工客服。';
+
+function readAiSettings(db) {
+  const row = db.prepare('SELECT * FROM support_ai_settings WHERE id = 1').get() || {};
+  return {
+    enabled: Boolean(row.enabled),
+    endpoint: String(row.endpoint || ''),
+    model: String(row.model || ''),
+    apiKey: String(row.api_key || ''),
+    systemPrompt: String(row.system_prompt || DEFAULT_AI_PROMPT) || DEFAULT_AI_PROMPT,
+    updatedAt: row.updated_at || null,
+  };
+}
+
+export function getSupportAiSettings(db) {
+  const value = readAiSettings(db);
+  return { enabled: value.enabled, endpoint: value.endpoint, model: value.model, hasApiKey: Boolean(value.apiKey), systemPrompt: value.systemPrompt, updatedAt: value.updatedAt };
+}
+
+export function saveSupportAiSettings(db, input = {}) {
+  const current = readAiSettings(db);
+  const endpoint = String(input.endpoint ?? current.endpoint).trim().slice(0, 400);
+  const model = String(input.model ?? current.model).trim().slice(0, 120);
+  const systemPrompt = String(input.systemPrompt ?? current.systemPrompt).trim().slice(0, 3000) || DEFAULT_AI_PROMPT;
+  let apiKey = current.apiKey;
+  if (input.clearApiKey) apiKey = '';
+  if (typeof input.apiKey === 'string' && input.apiKey.trim()) apiKey = input.apiKey.trim().slice(0, 500);
+  const enabled = input.enabled === undefined ? current.enabled : Boolean(input.enabled);
+  if (endpoint) {
+    let parsed;
+    try { parsed = new URL(endpoint); } catch { throw new AppError('AI_CONFIG_INVALID', 'AI 接口地址必须是合法的 HTTP(S) URL', 400); }
+    if (!['http:', 'https:'].includes(parsed.protocol)) throw new AppError('AI_CONFIG_INVALID', 'AI 接口地址仅支持 HTTP 或 HTTPS', 400);
+  }
+  if (enabled && (!endpoint || !model || !apiKey)) throw new AppError('AI_CONFIG_INCOMPLETE', '启用 AI 回复前，请填写接口地址、模型名称与 API Key', 400);
+  db.prepare(`UPDATE support_ai_settings SET enabled = ?, endpoint = ?, model = ?, api_key = ?, system_prompt = ?, updated_at = ? WHERE id = 1`)
+    .run(enabled ? 1 : 0, endpoint, model, apiKey, systemPrompt, Date.now());
+  return getSupportAiSettings(db);
+}
+
+async function callSupportAi(settings, messages) {
+  const target = /\/chat\/completions\/?$/.test(settings.endpoint)
+    ? settings.endpoint
+    : `${settings.endpoint.replace(/\/$/, '')}/chat/completions`;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12_000);
+  try {
+    const response = await fetch(target, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${settings.apiKey}` },
+      body: JSON.stringify({ model: settings.model, messages, temperature: 0.25, max_tokens: 500 }),
+      signal: controller.signal,
+    });
+    if (!response.ok) throw new Error(`AI HTTP ${response.status}`);
+    const data = await response.json();
+    const content = data?.choices?.[0]?.message?.content ?? data?.choices?.[0]?.text ?? '';
+    const text = Array.isArray(content) ? content.map((item) => item?.text || '').join('\n') : String(content || '');
+    return text.trim().slice(0, 4000);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function testSupportAiConnection(db, override = {}) {
+  const current = readAiSettings(db);
+  const endpoint = String(override.endpoint ?? current.endpoint).trim();
+  const model = String(override.model ?? current.model).trim();
+  const apiKey = String(override.apiKey || current.apiKey).trim();
+  if (!endpoint || !model || !apiKey) throw new AppError('AI_CONFIG_INCOMPLETE', '请先填写接口地址、模型名称与 API Key', 400);
+  try {
+    const reply = await callSupportAi({ endpoint, model, apiKey, systemPrompt: current.systemPrompt }, [
+      { role: 'user', content: '请只回复：连接成功' },
+    ]);
+    if (!reply) throw new Error('empty response');
+    return { ok: true, preview: reply.slice(0, 160) };
+  } catch (error) {
+    throw new AppError('AI_CONNECTION_FAILED', `AI 接口连接失败：${String(error.message || error).slice(0, 180)}`, 502);
+  }
+}
+
+function quickReplyView(row) {
+  return { id: row.id, title: row.title, content: row.content, sortOrder: row.sort_order, enabled: Boolean(row.enabled), createdAt: row.created_at, updatedAt: row.updated_at };
+}
+
+export function listSupportQuickReplies(db) {
+  return db.prepare('SELECT * FROM support_quick_replies ORDER BY sort_order, id').all().map(quickReplyView);
+}
+
+function quickReplyInput(input, existing = null) {
+  const title = String(input.title ?? existing?.title ?? '').trim().slice(0, 80);
+  const content = String(input.content ?? existing?.content ?? '').trim().slice(0, 2000);
+  if (title.length < 1) throw new AppError('QUICK_REPLY_TITLE', '请填写快捷话术标题', 400);
+  if (content.length < 2) throw new AppError('QUICK_REPLY_CONTENT', '快捷话术内容至少需要 2 个字符', 400);
+  return { title, content, sortOrder: Number.isFinite(Number(input.sortOrder)) ? Number(input.sortOrder) : Number(existing?.sort_order || 0), enabled: input.enabled === undefined ? Boolean(existing?.enabled ?? true) : Boolean(input.enabled) };
+}
+
+export function createSupportQuickReply(db, input = {}) {
+  const value = quickReplyInput(input);
+  const now = Date.now();
+  const info = db.prepare('INSERT INTO support_quick_replies (title, content, sort_order, enabled, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)').run(value.title, value.content, value.sortOrder, value.enabled ? 1 : 0, now, now);
+  return quickReplyView(db.prepare('SELECT * FROM support_quick_replies WHERE id = ?').get(Number(info.lastInsertRowid)));
+}
+
+export function updateSupportQuickReply(db, id, input = {}) {
+  const row = db.prepare('SELECT * FROM support_quick_replies WHERE id = ?').get(Number(id));
+  if (!row) throw notFound('快捷话术不存在');
+  const value = quickReplyInput({ ...input }, row);
+  db.prepare('UPDATE support_quick_replies SET title = ?, content = ?, sort_order = ?, enabled = ?, updated_at = ? WHERE id = ?').run(value.title, value.content, value.sortOrder, value.enabled ? 1 : 0, Date.now(), row.id);
+  return quickReplyView(db.prepare('SELECT * FROM support_quick_replies WHERE id = ?').get(row.id));
+}
+
+export function deleteSupportQuickReply(db, id) {
+  const result = db.prepare('DELETE FROM support_quick_replies WHERE id = ?').run(Number(id));
+  if (!result.changes) throw notFound('快捷话术不存在');
+  return { id: Number(id), deleted: true };
 }
 
 export function escalateSupportConversation(db, userId, conversationId) {

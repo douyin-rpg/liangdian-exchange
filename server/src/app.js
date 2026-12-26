@@ -105,6 +105,11 @@ import {
   supportOverview,
 } from './support.js';
 import {
+  getPublicAnnouncement,
+  initAnnouncements,
+  listPublicAnnouncements,
+} from './announcements.js';
+import {
   authenticateAccount,
   cancelOrder,
   dashboardSnapshot,
@@ -256,6 +261,7 @@ export function createApp(overrides = {}) {
   initContracts(db);
   initLoans(db);
   initSupport(db);
+  initAnnouncements(db);
   initAnalytics(db);
   initBots(db);
   let walletService;
@@ -457,6 +463,21 @@ export function createApp(overrides = {}) {
       return;
     }
 
+    if (method === 'GET' && pathname === '/api/announcements') {
+      ok(res, listPublicAnnouncements(db, {
+        category: url.searchParams.get('category') || 'all',
+        search: url.searchParams.get('search') || '',
+        page: url.searchParams.get('page'),
+        pageSize: url.searchParams.get('pageSize'),
+      }));
+      return;
+    }
+    const publicAnnouncementMatch = pathname.match(/^\/api\/announcements\/(\d+)$/);
+    if (method === 'GET' && publicAnnouncementMatch) {
+      ok(res, getPublicAnnouncement(db, positiveId(publicAnnouncementMatch[1])));
+      return;
+    }
+
     const user = getSessionUser(db, req);
     if (!user) throw unauthorized();
 
@@ -479,7 +500,7 @@ export function createApp(overrides = {}) {
     }
     const supportMessageMatch = pathname.match(/^\/api\/support\/conversations\/(\d+)\/messages$/);
     if (method === 'POST' && supportMessageMatch) {
-      ok(res, sendSupportMessage(db, user.id, positiveId(supportMessageMatch[1]), await readJson(req)), 201);
+      ok(res, await sendSupportMessage(db, user.id, positiveId(supportMessageMatch[1]), await readJson(req)), 201);
       return;
     }
     const supportEscalateMatch = pathname.match(/^\/api\/support\/conversations\/(\d+)\/escalate$/);

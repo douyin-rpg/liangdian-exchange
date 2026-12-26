@@ -24,6 +24,7 @@ import { render as renderLockup } from './views/lockup.js';
 import { render as renderWallet } from './views/wallet.js';
 import { render as renderPortfolio } from './views/portfolio.js';
 import { render as renderAnalytics } from './views/analytics.js';
+import { render as renderAnnouncements } from './views/announcements.js';
 import { render as renderLedger } from './views/ledger.js';
 import { render as renderSupport } from './views/support.js';
 import { renderLogin } from './views/login.js';
@@ -65,6 +66,7 @@ const NAV_ITEMS = [
  { id: 'team', label: '团队', icon: 'users', href: '#/team' },
   { id: 'account', label: '我的', icon: 'user', href: '#/account' },
   { id: 'support', label: '客服', icon: 'headset', href: '#/support' },
+  { id: 'announcements', label: '公告', icon: 'ledger', href: '#/announcements' },
   { id: 'portfolio', label: '资产', icon: 'portfolio', href: '#/portfolio', top: false },
   { id: 'analytics', label: '资产报告', icon: 'trendUp', href: '#/analytics', top: false },
   { id: 'ledger', label: '账单', icon: 'ledger', href: '#/ledger', top: false },
@@ -94,6 +96,7 @@ const ROUTES = [
  { name: 'share', path: '/share', title: '分享', render: renderShare },
   { name: 'about', path: '/about', title: '关于我们', render: renderAbout },
   { name: 'support', path: '/support', title: '在线客服', render: renderSupport },
+  { name: 'announcements', path: '/announcements', title: '平台公告', render: renderAnnouncements },
 ];
 
 const DOCK_IDS = ['dashboard', 'markets', 'trade', 'wallet', 'account'];

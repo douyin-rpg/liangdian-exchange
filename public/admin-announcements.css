@@ -1,0 +1,25 @@
+/* Admin announcements manager — inherits the Gate admin palette. */
+.ann-admin-panel .ann-admin-title { display: flex; flex-direction: column; gap: 4px; min-width: 260px; }
+.ann-admin-panel .ann-admin-title strong { font-size: 0.82rem; color: #0d1a2d !important; line-height: 1.45; }
+.ann-admin-panel .ann-admin-title small { color: #6f7d91 !important; font-size: 0.69rem; max-width: 480px; line-height: 1.55; display: block; }
+.ann-admin-panel .ann-admin-table th:nth-child(2) { white-space: nowrap; }
+.ann-admin-panel .row-actions { display: flex; justify-content: flex-end; gap: 10px; white-space: nowrap; }
+.ann-admin-panel .cell-note { color: #8793a5; font-size: 0.7rem; }
+.ann-admin-modal { display: flex; flex-direction: column; width: min(780px, calc(100vw - 30px)); max-height: calc(100vh - 24px); overflow: auto; }
+.ann-admin-form { display: flex; flex-direction: column; gap: 13px; padding-top: 5px; }
+.ann-admin-form label { display: block; color: #19263a; font-size: .74rem; font-weight: 650; margin-bottom: -6px; }
+.ann-admin-form label small { font-weight: 400; color: #718096; margin-left: 5px; }
+.ann-admin-form .a-input { width: 100%; box-sizing: border-box; }
+.ann-admin-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: end; }
+.ann-admin-form-row label { margin-bottom: 6px; }
+.ann-admin-check { display: flex !important; align-items: center; gap: 6px; height: 40px; font-weight: 500 !important; color: #253651 !important; }
+.ann-admin-check input { accent-color: #0b5cff; width: 15px; height: 15px; }
+.ann-admin-form .ann-admin-body { min-height: 210px; line-height: 1.75; resize: vertical; }
+.ann-admin-form-foot { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 5px; padding-top: 15px; border-top: 1px solid #e5ebf3; color: #6b7b90; font-size: .68rem; }
+.ann-admin-form-foot > span { display: inline-flex; align-items: center; gap: 6px; }
+.ann-admin-form-foot > div { display: flex; gap: 8px; flex: none; }
+@media (max-width: 700px) {
+  .ann-admin-form-row { grid-template-columns: 1fr; }
+  .ann-admin-form-foot { align-items: flex-start; flex-direction: column; }
+  .ann-admin-panel .ann-admin-title { min-width: 190px; }
+}
