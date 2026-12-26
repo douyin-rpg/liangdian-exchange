@@ -9,6 +9,7 @@ import {
 } from './db.js';
 import { recordAudit } from './admin.js';
 import { creditReferralBonuses, getBusinessSettings } from './account.js';
+import { vipSummary } from './vip.js';
 
 /**
  * Sandbox funding operations.
@@ -166,7 +167,7 @@ function networkOf(raw) {
   return FUNDING_NETWORKS[key];
 }
 
-function validAddress(network, raw) {
+export function validAddress(network, raw) {
   const address = String(raw || '').trim();
   if (network === 'TRC20' && /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(address)) return address;
   if (network === 'ERC20' && /^0x[0-9a-fA-F]{40}$/.test(address)) return address;
@@ -345,6 +346,9 @@ export function fundingNetworks(config = {}, db = null) {
 
 export function fundingOverview(db, userId, config = {}, walletService = null) {
   const balance = getBalance(db, userId, 'USDT');
+  const vip = vipSummary(db, userId);
+  const rules = fundingRules(config, db);
+  rules.withdrawalMax = vip.withdrawalLimit;
   const deposits = db.prepare(
     'SELECT * FROM deposit_orders WHERE user_id = ? ORDER BY id DESC LIMIT 30',
   ).all(userId).map(publicDeposit);
@@ -352,7 +356,8 @@ export function fundingOverview(db, userId, config = {}, walletService = null) {
     'SELECT * FROM withdrawal_orders WHERE user_id = ? ORDER BY id DESC LIMIT 30',
   ).all(userId).map(publicWithdrawal);
   const overview = {
-    rules: fundingRules(config, db),
+    rules,
+    vip,
     networks: fundingNetworks(config, db),
     balance: {
       asset: 'USDT',
@@ -535,6 +540,7 @@ export function reviewDeposit(db, { admin, id, decision: rawDecision, reason: ra
 
 export function submitWithdrawal(db, userId, { addressId, bankCardId, method: rawMethod, amount: rawAmount } = {}, config = {}) {
   const rules = fundingRules(config, db);
+  const vip = vipSummary(db, userId);
   const legacy = Boolean(config.legacyFixtures);
   if (!legacy) {
     const user = db.prepare('SELECT kyc_level FROM users WHERE id = ?').get(userId);
@@ -571,7 +577,7 @@ export function submitWithdrawal(db, userId, { addressId, bankCardId, method: ra
       payoutId: card.id,
     };
   }
-  const amount = amountUnits(rawAmount, '提现金额', rules.withdrawalMin, rules.withdrawalMax);
+  const amount = amountUnits(rawAmount, '提现金额', rules.withdrawalMin, vip.withdrawalLimit);
   const fee = legacy
     ? toUnits(String(rules.withdrawalFee))
     : Number((BigInt(amount) * BigInt(getBusinessSettings(db).withdrawalFeeBps)) / 10_000n);

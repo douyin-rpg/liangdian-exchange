@@ -316,6 +316,7 @@ const SCHEMA = `
     limit_price INTEGER,
     trigger_price INTEGER,
     triggered_at INTEGER,
+    fee_bps INTEGER,
     average_price INTEGER,
     reserved INTEGER NOT NULL DEFAULT 0,
     fee INTEGER NOT NULL DEFAULT 0,
@@ -421,6 +422,7 @@ function ensureOrderColumns(db) {
   const additions = [
     ['trigger_price', 'INTEGER'],
     ['triggered_at', 'INTEGER'],
+    ['fee_bps', 'INTEGER'],
   ];
   for (const [name, definition] of additions) {
     if (!columns.has(name)) db.exec(`ALTER TABLE orders ADD COLUMN ${name} ${definition}`);

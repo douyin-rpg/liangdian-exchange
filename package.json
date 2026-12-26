@@ -9,7 +9,7 @@
   },
   "scripts": {
     "start": "node server/src/index.js",
-    "test": "node --test server/test/api.test.js server/test/admin.test.js server/test/funding.test.js server/test/account.test.js server/test/chain-wallet.test.js server/test/advanced.test.js server/test/coin-media.test.js server/test/market-realtime.test.js server/test/analytics.test.js server/test/trading-advanced.test.js server/test/bots.test.js server/test/deployment-isolation.test.js",
+    "test": "node --test server/test/api.test.js server/test/admin.test.js server/test/funding.test.js server/test/account.test.js server/test/chain-wallet.test.js server/test/advanced.test.js server/test/coin-media.test.js server/test/market-realtime.test.js server/test/analytics.test.js server/test/trading-advanced.test.js server/test/bots.test.js server/test/vip.test.js server/test/deployment-isolation.test.js",
     "account:e2e": "node scripts/e2e-account.mjs",
     "onchain:e2e": "node scripts/e2e-onchain.mjs",
     "trading:smoke": "node scripts/trading-smoke.mjs",
@@ -35,6 +35,9 @@
     "verify:vercel": "node scripts/vercel-production-smoke.mjs",
     "legacy:e2e": "node scripts/e2e.mjs",
     "legacy:admin-e2e": "node scripts/admin-e2e.mjs",
-    "reset": "node server/src/reset.js"
+    "reset": "node server/src/reset.js",
+    "vip:ui": "node scripts/vip-ui-smoke.mjs",
+    "vip:mobile": "node scripts/vip-mobile-smoke.mjs",
+    "vip:admin": "node scripts/vip-admin-ui-smoke.mjs"
   }
 }

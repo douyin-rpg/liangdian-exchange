@@ -391,7 +391,7 @@ function buildShell(user) {
   ${themeButton()}
  <span class="stream-pill is-connecting" data-stream-pill role="status"><i></i><span data-stream-label>正在连接行情…</span></span>
  <a class="btn btn-lime btn-sm topbar-trade-link" href="#/trade?symbol=BTC%2FUSDT">${icon('bolt', 15)} <span>交易</span></a>
-  <a class="topbar-avatar" href="#/settings" data-user-avatar data-avatar-size="32" data-i18n-ignore aria-label="资料设置" title="编辑头像与资料">${avatarMarkup(user.avatar, 32)}</a>
+  <a class="topbar-avatar" href="#/account" data-user-avatar data-avatar-size="32" data-i18n-ignore aria-label="个人中心" title="个人中心">${avatarMarkup(user.avatar, 32)}</a>
  <button type="button" class="icon-button header-logout" id="logout-button" aria-label="退出登录" title="退出登录">${icon('logout', 18)}</button>
  </div>
  </div>
@@ -414,7 +414,7 @@ function buildShell(user) {
  <div><strong>公开行情 · 链上钱包</strong><span>TRC20 / ERC20 · 链上 USDT</span></div>
  </div>
  <div class="sidebar-profile">
- <a class="sidebar-avatar" href="#/settings" data-user-avatar data-avatar-size="38" data-i18n-ignore aria-label="编辑头像与资料">${avatarMarkup(user.avatar, 38)}</a>
+  <a class="sidebar-avatar" href="#/account" data-user-avatar data-avatar-size="38" data-i18n-ignore aria-label="个人中心" title="个人中心">${avatarMarkup(user.avatar, 38)}</a>
  <div class="profile-copy"><strong data-user-display-name>${safeName}</strong><span>@${safeUsername}</span></div>
  <button type="button" class="icon-button" data-sidebar-logout aria-label="退出登录" title="退出登录">${icon('logout', 18)}</button>
  </div>

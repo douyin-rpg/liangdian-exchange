@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -12,7 +12,7 @@ import {
 } from './db.js';
 import { recordAudit } from './admin.js';
 import { creditReferralBonuses } from './account.js';
-import { publicWithdrawal, reviewWithdrawal } from './funding.js';
+import { publicWithdrawal, reviewWithdrawal, validAddress } from './funding.js';
 
 /**
  * Production-shaped on-chain USDT wallet.
@@ -117,6 +117,8 @@ export function createDirectChainGateway(config = {}) {
   const { ethers, HDNodeWallet, TronWeb } = loadLibraries();
   const phrase = getMnemonic(config, ethers);
   const mnemonicFingerprint = createHash('sha256').update(phrase).digest('hex');
+  const integrityKey = createHmac('sha256', phrase)
+    .update('lumen:deposit-address-integrity:v1').digest('hex');
   const ethRpcUrl = String(config.ethereumRpcUrl || 'https://ethereum-rpc.publicnode.com');
   const tronRpcUrl = String(config.tronRpcUrl || 'https://api.trongrid.io').replace(/\/+$/, '');
   const provider = new ethers.JsonRpcProvider(ethRpcUrl);
@@ -343,6 +345,7 @@ export function createDirectChainGateway(config = {}) {
   return {
     kind: 'direct-onchain',
     mnemonicFingerprint,
+    integrityKey,
     addressFor,
     head,
     scanDeposits,
@@ -389,6 +392,8 @@ export function initWalletSchema(db) {
       address TEXT NOT NULL,
       derivation_index INTEGER NOT NULL,
       created_at INTEGER NOT NULL,
+      integrity_tag TEXT,
+      address_source TEXT NOT NULL DEFAULT 'derived',
       UNIQUE (user_id, network),
       UNIQUE (network, address)
     );
@@ -400,6 +405,8 @@ export function initWalletSchema(db) {
       last_error TEXT
     );
   `);
+  addColumn('wallet_deposit_addresses', 'integrity_tag', 'TEXT');
+  addColumn('wallet_deposit_addresses', 'address_source', "TEXT NOT NULL DEFAULT 'derived'");
 }
 
 function networkDefinitions(config = {}) {
@@ -436,6 +443,8 @@ export class ChainWalletService {
     if (!this.enabled) return;
     if (!this.gateway) this.gateway = createDirectChainGateway(config);
     this._assertMnemonic();
+    this.integrityKey = this.gateway.integrityKey || this.gateway.mnemonicFingerprint;
+    this._ensureDepositAddressIntegrity();
     this._recoverInterruptedStates();
   }
 
@@ -450,6 +459,42 @@ export class ChainWalletService {
       this.db.prepare("INSERT INTO wallet_meta (key, value, updated_at) VALUES ('wallet_fingerprint', ?, ?)")
         .run(fingerprint, Date.now());
     }
+  }
+
+  _addressTag(userId, network, address) {
+    return createHmac('sha256', this.integrityKey)
+      .update(`deposit-address:v1:${Number(userId)}:${network}:${address}`).digest('hex');
+  }
+
+  _addressTagMatches(row) {
+    if (!row || !row.integrity_tag) return false;
+    const expected = this._addressTag(row.user_id, row.network, row.address);
+    const actual = String(row.integrity_tag);
+    if (actual.length !== expected.length) return false;
+    return timingSafeEqual(Buffer.from(actual, 'utf8'), Buffer.from(expected, 'utf8'));
+  }
+
+  _assertAddressIntegrity(row) {
+    if (!this._addressTagMatches(row)) {
+      throw new AppError(
+        'DEPOSIT_ADDRESS_TAMPERED',
+        '充值地址完整性校验未通过，已暂停相关链上入账。请管理员在后台核对并重新设置地址。',
+        409,
+      );
+    }
+    return row;
+  }
+
+  _ensureDepositAddressIntegrity() {
+    const marker = this.db.prepare("SELECT value FROM wallet_meta WHERE key = 'deposit_address_integrity'").get();
+    if (marker?.value === 'v1') return;
+    const rows = this.db.prepare('SELECT * FROM wallet_deposit_addresses').all();
+    const update = this.db.prepare('UPDATE wallet_deposit_addresses SET integrity_tag = ? WHERE id = ?');
+    for (const row of rows) update.run(this._addressTag(row.user_id, row.network, row.address), row.id);
+    this.db.prepare(
+      `INSERT INTO wallet_meta (key, value, updated_at) VALUES ('deposit_address_integrity', 'v1', ?)
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+    ).run(Date.now());
   }
 
   _recoverInterruptedStates() {
@@ -497,19 +542,112 @@ export class ChainWalletService {
   getDepositAddress(userId, network) {
     if (!this.enabled) throw new AppError('WALLET_NOT_ONCHAIN', '当前不是链上钱包模式', 409);
     if (!NETWORK_KEYS.includes(network)) throw new AppError('INVALID_NETWORK', '仅支持 USDT-TRC20 或 USDT-ERC20', 400);
-    const existing = this.db.prepare('SELECT address FROM wallet_deposit_addresses WHERE user_id = ? AND network = ?').get(userId, network);
-    if (existing) return existing.address;
+    const existing = this.db.prepare('SELECT * FROM wallet_deposit_addresses WHERE user_id = ? AND network = ?').get(userId, network);
+    if (existing) return this._assertAddressIntegrity(existing).address;
     const address = this.gateway.addressFor(network, userId);
+    const tag = this._addressTag(userId, network, address);
     try {
       this.db.prepare(
-        'INSERT INTO wallet_deposit_addresses (user_id, network, address, derivation_index, created_at) VALUES (?, ?, ?, ?, ?)',
-      ).run(userId, network, address, userId, Date.now());
+        `INSERT INTO wallet_deposit_addresses
+           (user_id, network, address, derivation_index, created_at, integrity_tag, address_source)
+         VALUES (?, ?, ?, ?, ?, ?, 'derived')`,
+      ).run(userId, network, address, userId, Date.now(), tag);
     } catch (error) {
-      const raced = this.db.prepare('SELECT address FROM wallet_deposit_addresses WHERE user_id = ? AND network = ?').get(userId, network);
-      if (raced) return raced.address;
+      const raced = this.db.prepare('SELECT * FROM wallet_deposit_addresses WHERE user_id = ? AND network = ?').get(userId, network);
+      if (raced) return this._assertAddressIntegrity(raced).address;
       throw error;
     }
     return address;
+  }
+
+  adminDepositAddresses(userId) {
+    if (!this.enabled) return [];
+    return NETWORK_KEYS.map((network) => {
+      const row = this.db.prepare(
+        'SELECT * FROM wallet_deposit_addresses WHERE user_id = ? AND network = ?',
+      ).get(userId, network);
+      if (!row) {
+        return {
+          network, address: null, addressSource: null, derivationIndex: null,
+          createdAt: null, status: 'missing', integrity: 'missing',
+        };
+      }
+      const intact = this._addressTagMatches(row);
+      return {
+        network,
+        address: row.address,
+        addressSource: row.address_source || 'derived',
+        derivationIndex: row.derivation_index,
+        createdAt: row.created_at,
+        status: intact ? 'verified' : 'tampered',
+        integrity: intact ? 'verified' : 'tampered',
+      };
+    });
+  }
+
+  setDepositAddressByAdmin({ admin, userId, network, address = '', reason = '', req = null } = {}) {
+    if (!this.enabled) throw new AppError('WALLET_NOT_ONCHAIN', '当前不是链上钱包模式', 409);
+    if (!NETWORK_KEYS.includes(network)) throw new AppError('INVALID_NETWORK', '仅支持 USDT-TRC20 或 USDT-ERC20', 400);
+    const targetId = Number(userId);
+    if (!Number.isSafeInteger(targetId) || targetId <= 0) throw new AppError('BAD_REQUEST', '用户编号无效', 400);
+    const target = this.db.prepare('SELECT id, username FROM users WHERE id = ?').get(targetId);
+    if (!target) throw notFound('用户不存在');
+    const why = String(reason || '').trim();
+    if (why.length < 2) throw new AppError('REASON_REQUIRED', '请填写修改充值地址的原因（至少 2 个字）', 400);
+    const raw = String(address ?? '').trim();
+    const source = raw ? 'admin' : 'derived';
+    const nextAddress = raw ? validAddress(network, raw) : this.gateway.addressFor(network, targetId);
+    const collision = this.db.prepare(
+      `SELECT user_id FROM wallet_deposit_addresses
+       WHERE network = ? AND lower(address) = lower(?) AND user_id != ? LIMIT 1`,
+    ).get(network, nextAddress, targetId);
+    if (collision) throw new AppError('ADDRESS_IN_USE', '该充值地址已绑定到其他账户，不能重复使用', 409);
+    const now = Date.now();
+    const tag = this._addressTag(targetId, network, nextAddress);
+    return withTransaction(this.db, () => {
+      const before = this.db.prepare(
+        'SELECT * FROM wallet_deposit_addresses WHERE user_id = ? AND network = ?',
+      ).get(targetId, network);
+      if (before) {
+        this.db.prepare(
+          `UPDATE wallet_deposit_addresses
+           SET address = ?, integrity_tag = ?, address_source = ?
+           WHERE id = ?`,
+        ).run(nextAddress, tag, source, before.id);
+      } else {
+        this.db.prepare(
+          `INSERT INTO wallet_deposit_addresses
+             (user_id, network, address, derivation_index, created_at, integrity_tag, address_source)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        ).run(targetId, network, nextAddress, source === 'derived' ? targetId : -1, now, tag, source);
+      }
+      recordAudit(this.db, {
+        actor: admin || null,
+        actorUsername: admin?.username || 'system',
+        action: 'user.deposit_address_updated',
+        outcome: 'success',
+        targetType: 'user',
+        targetId,
+        summary: `修改 @${target.username} 的 ${network} 充值地址（${source === 'derived' ? '恢复派生地址' : '手动设置'}）`,
+        detail: {
+          targetUsername: target.username,
+          network,
+          oldAddress: before?.address ?? null,
+          newAddress: nextAddress,
+          addressSource: source,
+          reason: why,
+        },
+        req,
+      });
+      return {
+        userId: targetId,
+        network,
+        oldAddress: before?.address ?? null,
+        address: nextAddress,
+        addressSource: source,
+        integrity: 'verified',
+      };
+    });
   }
 
   decorateOverview(overview, userId) {
@@ -522,6 +660,7 @@ export class ChainWalletService {
       networks: NETWORK_KEYS.map((network) => ({
         ...nets[network],
         depositAddress: this.getDepositAddress(userId, network),
+        addressIntegrity: 'verified',
         minDeposit: overview.rules.depositMin,
         minWithdrawal: overview.rules.withdrawalMin,
         withdrawalFee: overview.rules.withdrawalFee,
@@ -588,9 +727,10 @@ export class ChainWalletService {
     const known = new Set(
       this.db.prepare('SELECT chain_key FROM deposit_orders WHERE chain_key IS NOT NULL AND network = ?').all(network).map((row) => row.chain_key),
     );
-    const addressRows = this.db.prepare('SELECT user_id, address FROM wallet_deposit_addresses WHERE network = ?').all(network);
+    const addressRows = this.db.prepare('SELECT * FROM wallet_deposit_addresses WHERE network = ?').all(network);
     const ownerByAddress = new Map();
     for (const row of addressRows) {
+      this._assertAddressIntegrity(row);
       ownerByAddress.set(network === 'ERC20' ? row.address.toLowerCase() : row.address, row.user_id);
     }
     let cycles = 0;

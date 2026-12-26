@@ -77,6 +77,7 @@ const ACTION_LABELS = {
   'admin.password_reset': '重置管理员密码',
   'user.status_changed': '用户状态变更',
   'user.balance_adjusted': '调整用户余额',
+  'user.deposit_address_updated': '修改用户充值地址',
   'auth.2fa_challenge': '两步验证挑战',
   'auth.2fa_failed': '两步验证失败',
   'admin.2fa_setup_started': '开始绑定两步验证',
@@ -827,6 +828,7 @@ function openUserDrawer(data) {
   const ledger = data.ledger || [];
   const earnOrders = data.earnOrders || [];
   const lockupOrders = data.lockupOrders || [];
+  const depositAddresses = data.depositAddresses || [];
   const canManageUsers = can('users:write');
   const canAdjustBalance = canManageUsers;
   const canDisable = canManageUsers && user.status === 'active' && user.username !== 'demo';
@@ -851,6 +853,24 @@ function openUserDrawer(data) {
     : `<tr><td colspan="5"><div class="detail-empty">暂无理财订单</div></td></tr>`;
   const lockupRows = lockupOrders.length ? lockupOrders.map((item) => `<tr><td>${esc(item.productName)}</td><td class="num">${esc(usd(item.principal))}</td><td class="num">${esc(formatNumber(item.dailyRatePct, 2))}%</td><td><span class="badge ${item.status === 'active' ? 'badge-orange' : 'badge-gray'} no-dot">${item.status === 'active' ? '进行中' : '已结束'}</span></td><td class="num">${esc(dateOnly(item.maturesAt))}</td></tr>`).join('')
     : `<tr><td colspan="5"><div class="detail-empty">暂无锁仓订单</div></td></tr>`;
+  const depositRows = depositAddresses.map((item) => {
+    const intact = item.integrity === 'verified';
+    const label = item.address ? (intact ? '完整性通过' : '检测到篡改') : '尚未生成';
+    const source = item.address ? (item.addressSource === 'admin' ? '管理员设置' : '系统派生') : '—';
+    const badge = item.address
+      ? `<span class="badge ${intact ? 'badge-green' : 'badge-red'} no-dot">${label}</span>`
+      : `<span class="badge badge-gray no-dot">${label}</span>`;
+    const action = canManageUsers
+      ? `<button class="btn btn-ghost btn-sm" type="button" data-edit-deposit-address="${item.network}">${item.address ? '修改地址' : '设置地址'}</button>`
+      : '';
+    return `<tr><td class="cell-main"><b>${esc(item.network)}</b><span class="cell-sub">${esc(source)}</span></td><td class="cell-main"><code style="word-break:break-all">${esc(item.address || '—')}</code></td><td>${badge}</td><td>${action}</td></tr>`;
+  }).join('');
+  const depositSection = depositAddresses.length ? `
+      <section class="detail-section">
+        <div class="detail-section-head"><h3>充值地址管理</h3><span>后台可改 · 完整性校验</span></div>
+        <p class="risk-note">地址改动会立即生效并写入审计日志。手动地址不由平台派生，旧地址将停止扫描入账，且平台无法使用该手动地址签提现；请务必核对网络与地址。</p>
+        ${detailTable(['网络', '当前充值地址', '完整性状态', '操作'], depositRows || '<tr><td colspan="4"><div class="detail-empty">暂无充值地址</div></td></tr>')}
+      </section>` : '';
 
   const actionButtons = [
     canAdjustBalance ? `<button class="btn ${user.status === 'active' ? 'btn-primary' : 'btn-ghost'}" type="button" data-open-balance-adjust="${user.id}">${icon('wallet', 15)}调整可用 USDT</button>` : '',
@@ -885,6 +905,7 @@ function openUserDrawer(data) {
       <section class="detail-section detail-tab-panel" data-detail-panel="balances">
         <div class="detail-section-head"><h3>资产余额</h3><span>总估值 ${esc(usd(data.portfolio?.totalUsdt || f.equity))}</span></div>
         <div class="detail-scroll"><table class="detail-table"><thead><tr><th>资产</th><th>可用</th><th>锁定</th><th>估值</th><th>占比</th></tr></thead><tbody>${balanceRows}</tbody></table></div>
+        ${depositSection}
       </section>
       <section class="detail-section detail-tab-panel" data-detail-panel="trading" hidden>
         <div class="detail-section-head"><h3>最近委托</h3><span>最多显示最近 20 条</span></div>${detailTable(['时间', '交易对', '方向 / 类型', '状态', '数量', '成交 / 委托价'], orderRows)}
@@ -911,6 +932,47 @@ function openUserDrawer(data) {
   }));
   overlay.querySelector('[data-open-user-status]')?.addEventListener('click', () => openUserStatusModal(user));
   overlay.querySelector('[data-open-balance-adjust]')?.addEventListener('click', () => openBalanceAdjustModal(user));
+  overlay.querySelectorAll('[data-edit-deposit-address]').forEach((button) => button.addEventListener('click', () => {
+    const item = depositAddresses.find((entry) => entry.network === button.dataset.editDepositAddress);
+    if (item) openDepositAddressModal(user, item);
+  }));
+}
+
+function openDepositAddressModal(user, item) {
+  const overlay = addOverlay(`
+    <div class="modal-head"><div><p class="eyebrow">DEPOSIT ADDRESS · ${esc(item.network)}</p><h2>修改充值地址</h2><p>@${esc(user.username)} · ${esc(user.displayName || user.username)}</p></div><button class="icon-btn modal-close" type="button" data-action="close-overlay" aria-label="关闭弹窗">${icon('x', 18)}</button></div>
+    <form id="deposit-address-form" class="modal-form" novalidate>
+      <div class="modal-body">
+        <div class="modal-info-row"><span class="badge badge-gray no-dot">${esc(item.network)}</span><span class="badge ${item.address ? 'badge-green' : 'badge-gray'} no-dot">${item.address ? esc(item.addressSource === 'admin' ? '管理员设置' : '系统派生') : '尚未生成'}</span></div>
+        <p class="modal-text">当前地址：<code style="word-break:break-all">${esc(item.address || '—')}</code></p>
+        <div class="modal-danger-box">手动修改后旧地址不再自动扫描入账；手动地址不由平台派生，平台无法用该地址签提现。请核对地址与网络，错误地址可能导致资金无法找回。留空提交可恢复系统派生地址。</div>
+        <div class="field" style="margin-top:16px"><label class="field-label" for="deposit-address-value">新充值地址 <small>留空则恢复系统派生地址</small></label><input class="a-input" id="deposit-address-value" name="address" autocomplete="off" spellcheck="false" value="${esc(item.address || '')}" placeholder="${item.network === 'TRC20' ? 'T 开头的 34 位地址' : '0x 开头的 42 位地址'}"></div>
+        <div class="field"><label class="field-label" for="deposit-address-reason">修改原因 <small>至少 2 个字符，将写入审计日志</small></label><textarea class="a-input a-textarea" id="deposit-address-reason" name="reason" rows="3" maxlength="200" required placeholder="例如：用户反馈地址显示异常，核对后重新绑定"></textarea></div>
+        <div class="form-error" id="deposit-address-form-error" role="alert" hidden></div>
+      </div>
+      <div class="modal-actions"><button class="btn btn-ghost" type="button" data-action="close-overlay">取消</button><button class="btn btn-primary" type="submit" id="deposit-address-submit">保存充值地址</button></div>
+    </form>`, { label: '修改充值地址' });
+  const form = overlay.querySelector('#deposit-address-form');
+  const errorBox = overlay.querySelector('#deposit-address-form-error');
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const address = form.address.value.trim();
+    const reason = form.reason.value.trim();
+    errorBox.hidden = true;
+    if (reason.length < 2) { errorBox.textContent = '请填写至少 2 个字符的修改原因'; errorBox.hidden = false; form.reason.focus(); return; }
+    const submit = overlay.querySelector('#deposit-address-submit');
+    setBusy(submit, true, '保存中…');
+    try {
+      await api(`/api/admin/users/${user.id}/deposit-addresses/${item.network}`, { method: 'PATCH', body: { address, reason } });
+      closeAllOverlays();
+      toast(`已更新 @${user.username} 的 ${item.network} 充值地址`);
+      await openUserDetail(user.id);
+    } catch (error) {
+      errorBox.textContent = error.message;
+      errorBox.hidden = false;
+      setBusy(submit, false);
+    }
+  });
 }
 
 function openUserStatusModal(user) {

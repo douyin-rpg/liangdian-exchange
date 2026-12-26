@@ -9,6 +9,7 @@ import {
 } from './db.js';
 import { hashPassword, verifyPassword } from './auth.js';
 import { recordAudit } from './admin.js';
+import { vipSummary } from './vip.js';
 
 /**
  * Local account services: referral graph, KYC review, bank cards, team stats
@@ -703,6 +704,7 @@ export function accountOverview(db, userId) {
   if (!user) throw notFound('用户不存在');
   return {
     settings: getBusinessSettings(db),
+    vip: vipSummary(db, userId),
     kyc: kycSummary(db, userId),
     bankCards: listBankCards(db, userId),
     team: {

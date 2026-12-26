@@ -9,8 +9,6 @@ import { marketBySymbol, state, subscribe, updateQuotes } from '../state.js';
 import { toast } from '../ui.js';
 import { openGateTicker } from '../gate-ticker.js';
 
-const FEE_RATE = 0.001;
-
 function candleIntervalLabel(minutes) {
  const value = Number(minutes) || 15;
  if (value === 1440) return '1 日';
@@ -62,6 +60,9 @@ export async function render(root, ctx) {
   let portfolio = initialPortfolio;
   let orderBook = initialOrderbook;
   let analyticsOverview = initialAnalytics;
+  let feeBps = Number(portfolio?.vip?.feeBps);
+  if (!Number.isFinite(feeBps)) feeBps = 10;
+  let feeRate = feeBps / 10000;
  let side = 'buy';
  let type = 'market';
  let submitting = false;
@@ -203,7 +204,7 @@ export async function render(root, ctx) {
           <div id="est-trigger-row" hidden><span>触发价</span><span data-est-trigger>—</span></div>
           <div><span>参考价格</span><span data-est-price>—</span></div>
           <div><span>预计成交金额</span><span data-est-notional>—</span></div>
-          <div><span>手续费 <small>0.10%</small></span><span data-est-fee>—</span></div>
+          <div><span>手续费 <small data-trade-fee-rate>${(feeBps / 100).toFixed(2)}%</small></span><span data-est-fee>—</span></div>
           <div class="summary-total"><span data-total-label>预计支付</span><span data-est-total>—</span></div>
         </div>
         <button type="submit" class="btn btn-buy btn-lg btn-block" id="order-submit">买入 ${escapeHtml(base)}</button>
@@ -279,6 +280,7 @@ export async function render(root, ctx) {
     estTrigger: root.querySelector('[data-est-trigger]'),
     available: root.querySelector('[data-available]'),
     estPrice: root.querySelector('[data-est-price]'),
+    feeRate: root.querySelector('[data-trade-fee-rate]'),
     estNotional: root.querySelector('[data-est-notional]'),
     estFee: root.querySelector('[data-est-fee]'),
     totalLabel: root.querySelector('[data-total-label]'),
@@ -288,6 +290,14 @@ export async function render(root, ctx) {
     typeButtons: [...root.querySelectorAll('[data-type]')],
     percentButtons: [...root.querySelectorAll('[data-percent]')],
   };
+
+  function syncVipFee(nextPortfolio) {
+    const nextBps = Number(nextPortfolio?.vip?.feeBps);
+    if (!Number.isFinite(nextBps)) return;
+    feeBps = Math.max(0, nextBps);
+    feeRate = feeBps / 10000;
+    if (el.feeRate) el.feeRate.textContent = `${(feeBps / 100).toFixed(2)}%`;
+  }
 
 
   function paintCandleCaption(data) {
@@ -468,7 +478,7 @@ export async function render(root, ctx) {
  const quantity = Number(el.qty.value);
  const valid = Number.isFinite(quantity) && quantity > 0 && price > 0;
  const notional = valid ? quantity * price : 0;
- const fee = notional * FEE_RATE;
+ const fee = notional * feeRate;
  const total = side === 'buy' ? notional + fee : Math.max(0, notional - fee);
 
  el.available.textContent = side === 'buy'
@@ -595,7 +605,7 @@ export async function render(root, ctx) {
  let quantity = 0;
  if (side === 'buy') {
  const budget = balanceOf('USDT') * (percent / 100);
- quantity = budget / (livePrice * (1 + FEE_RATE));
+ quantity = budget / (livePrice * (1 + feeRate));
  } else {
  quantity = balanceOf(base) * (percent / 100);
  }
@@ -622,9 +632,10 @@ export async function render(root, ctx) {
  allOrders = Array.isArray(orders) ? orders : [];
  openOrders = allOrders.filter((row) => row.status === 'open');
  orderHistory = allOrders.filter((row) => row.status !== 'open');
- recentTrades = trades;
- portfolio = nextPortfolio;
- analyticsOverview = nextAnalytics;
+  recentTrades = trades;
+  portfolio = nextPortfolio;
+  syncVipFee(portfolio);
+  analyticsOverview = nextAnalytics;
  if (nextBook) orderBook = nextBook;
  paintOrders();
  paintHistory();
@@ -804,9 +815,10 @@ export async function render(root, ctx) {
  recentTrades = trades;
  paintTrades();
  }
- if (ordersChanged || tradesChanged) {
-  portfolio = await api('/portfolio');
-  analyticsOverview = await api('/analytics/overview').catch(() => null);
+  if (ordersChanged || tradesChanged) {
+   portfolio = await api('/portfolio');
+   syncVipFee(portfolio);
+   analyticsOverview = await api('/analytics/overview').catch(() => null);
   if (!ctx.isActive()) return;
   paintSpotPerformance();
   updateEstimate();

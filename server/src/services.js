@@ -15,6 +15,7 @@ import {
   quoteAmount,
   toUnits,
 } from './money.js';
+import { vipFeeBps, vipSummary } from './vip.js';
 
 const DAY_MS = 86_400_000;
 const FEE_BPS = SANDBOX.feeBps;
@@ -77,6 +78,7 @@ function serializeOrder(row) {
     averagePrice: row.average_price == null ? null : fromUnits(row.average_price),
     reserved: fromUnits(row.reserved),
     fee: fromUnits(row.fee),
+    feeBps: row.fee_bps == null ? null : Number(row.fee_bps),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -102,14 +104,14 @@ function marketRow(db, symbol) {
   return row;
 }
 
-function insertFilledOrder(db, { userId, market, side, type, quantity, fillPrice, fee, now }) {
+function insertFilledOrder(db, { userId, market, side, type, quantity, fillPrice, fee, feeBps, now }) {
   const result = db.prepare(
     `INSERT INTO orders
-       (user_id, symbol, side, type, status, quantity, limit_price, average_price, reserved, fee, created_at, updated_at)
-     VALUES (?, ?, ?, ?, 'filled', ?, ?, ?, 0, ?, ?, ?)`,
+       (user_id, symbol, side, type, status, quantity, limit_price, average_price, reserved, fee, fee_bps, created_at, updated_at)
+     VALUES (?, ?, ?, ?, 'filled', ?, ?, ?, 0, ?, ?, ?, ?)`,
   ).run(
     userId, market.symbol, side, type, quantity,
-    type === 'limit' ? fillPrice : null, fillPrice, fee, now, now,
+    type === 'limit' ? fillPrice : null, fillPrice, fee, feeBps, now, now,
   );
   return Number(result.lastInsertRowid);
 }
@@ -123,7 +125,8 @@ function recordTrade(db, { orderId, userId, market, side, quantity, fillPrice, n
 
 function executeNewFill(db, { userId, market, side, quantity, type, fillPrice, now }) {
   const notional = quoteAmount(quantity, fillPrice);
-  const fee = feeFor(notional, FEE_BPS);
+  const feeBps = vipFeeBps(db, userId, now);
+  const fee = feeFor(notional, feeBps);
   if (notional <= 0) throw new AppError('ORDER_TOO_SMALL', '订单金额过小', 400);
   const totalCost = notional + fee;
   const proceeds = notional - fee;
@@ -134,7 +137,7 @@ function executeNewFill(db, { userId, market, side, quantity, type, fillPrice, n
     if (usdt.available < totalCost) {
       throw new AppError('INSUFFICIENT_FUNDS', `可用 USDT 不足，需要 ${fromUnits(totalCost).toFixed(2)} USDT（含手续费）`, 400);
     }
-    const orderId = insertFilledOrder(db, { userId, market, side, type, quantity, fillPrice, fee, now });
+    const orderId = insertFilledOrder(db, { userId, market, side, type, quantity, fillPrice, fee, feeBps, now });
     const nextQuote = changeBalance(db, userId, 'USDT', -totalCost, 0);
     writeLedger(db, {
       userId, asset: 'USDT', kind: 'trade_buy', amount: -totalCost,
@@ -155,7 +158,7 @@ function executeNewFill(db, { userId, market, side, quantity, type, fillPrice, n
     if (baseBalance.available < quantity) {
       throw new AppError('INSUFFICIENT_FUNDS', `可用 ${base} 不足`, 400);
     }
-    const orderId = insertFilledOrder(db, { userId, market, side, type, quantity, fillPrice, fee, now });
+    const orderId = insertFilledOrder(db, { userId, market, side, type, quantity, fillPrice, fee, feeBps, now });
     const nextBase = changeBalance(db, userId, base, -quantity, 0);
     writeLedger(db, {
       userId, asset: base, kind: 'trade_sell', amount: -quantity,
@@ -202,6 +205,7 @@ export function submitOrder(db, userId, input) {
 
   return withTransaction(db, () => {
     const freshMarket = marketRow(db, input.symbol);
+    const feeBps = vipFeeBps(db, userId, now);
     const marketable = type === 'limit'
       && (side === 'buy' ? limitPrice >= freshMarket.price : limitPrice <= freshMarket.price);
     if (input.postOnly === true && marketable) {
@@ -216,7 +220,7 @@ export function submitOrder(db, userId, input) {
 
     if (side === 'buy') {
       const notional = quoteAmount(quantity, limitPrice);
-      const fee = feeFor(notional, FEE_BPS);
+      const fee = feeFor(notional, feeBps);
       const reserved = notional + fee;
       const balance = getBalance(db, userId, 'USDT');
       if (balance.available < reserved) {
@@ -224,9 +228,9 @@ export function submitOrder(db, userId, input) {
       }
       const result = db.prepare(
         `INSERT INTO orders
-           (user_id, symbol, side, type, status, quantity, limit_price, trigger_price, triggered_at, average_price, reserved, fee, created_at, updated_at)
-         VALUES (?, ?, 'buy', 'limit', 'open', ?, ?, ?, NULL, NULL, ?, 0, ?, ?)`,
-      ).run(userId, freshMarket.symbol, quantity, limitPrice, triggerPrice, reserved, now, now);
+           (user_id, symbol, side, type, status, quantity, limit_price, trigger_price, triggered_at, average_price, reserved, fee, fee_bps, created_at, updated_at)
+         VALUES (?, ?, 'buy', 'limit', 'open', ?, ?, ?, NULL, NULL, ?, 0, ?, ?, ?)`,
+      ).run(userId, freshMarket.symbol, quantity, limitPrice, triggerPrice, reserved, feeBps, now, now);
       const orderId = Number(result.lastInsertRowid);
       const next = changeBalance(db, userId, 'USDT', -reserved, reserved);
       writeLedger(db, {
@@ -243,9 +247,9 @@ export function submitOrder(db, userId, input) {
     }
     const result = db.prepare(
       `INSERT INTO orders
-         (user_id, symbol, side, type, status, quantity, limit_price, trigger_price, triggered_at, average_price, reserved, fee, created_at, updated_at)
-       VALUES (?, ?, 'sell', 'limit', 'open', ?, ?, ?, NULL, NULL, ?, 0, ?, ?)`,
-    ).run(userId, freshMarket.symbol, quantity, limitPrice, triggerPrice, quantity, now, now);
+         (user_id, symbol, side, type, status, quantity, limit_price, trigger_price, triggered_at, average_price, reserved, fee, fee_bps, created_at, updated_at)
+       VALUES (?, ?, 'sell', 'limit', 'open', ?, ?, ?, NULL, NULL, ?, 0, ?, ?, ?)`,
+    ).run(userId, freshMarket.symbol, quantity, limitPrice, triggerPrice, quantity, feeBps, now, now);
     const orderId = Number(result.lastInsertRowid);
     const next = changeBalance(db, userId, freshMarket.base_asset, -quantity, quantity);
     writeLedger(db, {
@@ -314,7 +318,8 @@ export function settleCrossedOrders(db, quotes = []) {
         if (!order) return;
         const now = Date.now();
         const notional = quoteAmount(order.quantity, market.price);
-        const fee = feeFor(notional, FEE_BPS);
+        const feeBps = order.fee_bps ?? vipFeeBps(db, order.user_id, now);
+        const fee = feeFor(notional, feeBps);
         if (order.side === 'buy') {
           const totalCost = notional + fee;
           const refund = order.reserved - totalCost;
@@ -344,9 +349,9 @@ export function settleCrossedOrders(db, quotes = []) {
           });
         }
         db.prepare(
-          `UPDATE orders SET status = 'filled', average_price = ?, reserved = 0, fee = ?, updated_at = ?
+          `UPDATE orders SET status = 'filled', average_price = ?, reserved = 0, fee = ?, fee_bps = ?, updated_at = ?
             WHERE id = ?`,
-        ).run(market.price, fee, now, order.id);
+        ).run(market.price, fee, feeBps, now, order.id);
         recordTrade(db, {
           orderId: order.id, userId: order.user_id, market, side: order.side,
           quantity: order.quantity, fillPrice: market.price, notional, fee, now,
@@ -653,6 +658,7 @@ export function portfolioSnapshot(db, userId) {
     totalUsdt: fromUnits(totalValueUnits),
     availableUsdt: balances.filter((item) => item.asset === 'USDT').reduce((sum, item) => sum + item.available, 0),
     lockedUsdt: balances.filter((item) => item.asset === 'USDT').reduce((sum, item) => sum + item.locked, 0),
+    vip: vipSummary(db, userId),
     balances: balances.filter((item) => item.total > 0),
     spotPositions: spotPositions.positions,
     spotPerformance: spotPositions.summary,
@@ -672,7 +678,7 @@ export function dashboardSnapshot(db, userId) {
   return {
     ...portfolio,
     openOrders,
-    feeBps: FEE_BPS,
+    feeBps: vipFeeBps(db, userId),
     demo: true,
   };
 }

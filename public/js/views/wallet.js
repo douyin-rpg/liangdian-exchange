@@ -150,6 +150,10 @@ function withdrawPanel(data, ctx) {
  return `<section class="funding-panel" data-funding-panel="withdraw"><div class="funding-section-head"><div><span class="funding-kicker">WITHDRAWAL</span><h2>提现</h2><p>提现只能转入本人已绑定的收款方式。请先完成基础认证并绑定 USDT 钱包地址。</p></div></div>${empty('还没有可用的收款方式', '绑定 USDT 提现地址后，就可以发起提现申请。', `<a class="btn btn-lime" href="#/wallet?tab=addresses">绑定提现地址</a>`)}</section>`;
  }
  const feePercent = Number(data.settings.withdrawalFeePercent || 0);
+ const vip = data.vip || null;
+ const vipWithdrawNote = vip
+  ? `<div class="funding-vip-note">${icon('shield', 14)} <span>当前 ${escapeHtml(vip.name)} · 单笔提现上限 ${fmtUsdt(vip.withdrawalLimit, 0)} USDT</span><a href="#/account">查看 VIP 权益 ${icon('arrowUpRight', 12)}</a></div>`
+  : '';
  return `<section class="funding-panel" data-funding-panel="withdraw">
  <div class="funding-section-head">
   <div><span class="funding-kicker">WITHDRAWAL</span><h2>提现</h2><p>${onchain ? '提交后冻结对应 USDT。管理员审核通过后通过 USDT 链上转账出款，达到网络确认数后完成提现。' : '提交后立即冻结对应可用 USDT；待审核阶段可自行撤回，由管理员审核并确认出款。'}</p></div>
@@ -171,6 +175,7 @@ function withdrawPanel(data, ctx) {
  <div><span>手续费（${feePercent}%）</span><strong data-withdraw-fee>—</strong></div>
  <div><span>预计到账</span><strong data-withdraw-net>—</strong></div>
  </div>
+ ${vipWithdrawNote}
  <div class="funding-form-foot"><span>${icon('info', 14)} 最低提现 ${fmtUsdt(data.rules.withdrawalMin, 0)} USDT；手续费按当前规则 ${feePercent}% 计算，从提现金额中扣除。</span><button type="submit" class="btn btn-lime" data-submit-withdraw>${icon('arrowUpRight', 15)} 提交提现申请</button></div>
  </form>
  </section>`;

@@ -343,4 +343,43 @@ test('on-chain USDT wallet — unique deposit addresses, automatic credits and c
     assert.equal(overview.balance.available, 930);
     assert.equal(overview.balance.locked, 0);
   });
+
+  await t.test('admin address changes are audited and tampered rows stop wallet access', async () => {
+    const replacement = gateway.addressFor('TRC20', 90);
+    const missingReason = await request(`/api/admin/users/${rootId}/deposit-addresses/TRC20`, {
+      method: 'PATCH', cookie: adminCookie, body: { address: replacement },
+    });
+    assert.equal(missingReason.status, 400);
+
+    const changed = await request(`/api/admin/users/${rootId}/deposit-addresses/TRC20`, {
+      method: 'PATCH', cookie: adminCookie,
+      body: { address: replacement, reason: '管理员核实后的充值地址变更' },
+    });
+    assert.equal(changed.status, 200);
+    assert.equal(changed.payload.data.address, replacement);
+    assert.equal(changed.payload.data.addressSource, 'admin');
+
+    let walletOverview = (await request('/api/wallet/overview', { cookie: rootCookie })).payload.data;
+    assert.equal(walletOverview.networks.find((item) => item.network === 'TRC20').depositAddress, replacement);
+
+    const restored = await request(`/api/admin/users/${rootId}/deposit-addresses/TRC20`, {
+      method: 'PATCH', cookie: adminCookie,
+      body: { address: '', reason: '恢复系统派生的充值地址' },
+    });
+    assert.equal(restored.status, 200);
+    assert.equal(restored.payload.data.addressSource, 'derived');
+    assert.equal(restored.payload.data.address, rootTrc);
+    walletOverview = (await request('/api/wallet/overview', { cookie: rootCookie })).payload.data;
+    assert.equal(walletOverview.networks.find((item) => item.network === 'TRC20').depositAddress, rootTrc);
+
+    app.db.prepare(
+      'UPDATE wallet_deposit_addresses SET address = ? WHERE user_id = ? AND network = ?',
+    ).run(gateway.addressFor('TRC20', 91), rootId, 'TRC20');
+    const tampered = await request('/api/wallet/overview', { cookie: rootCookie });
+    assert.equal(tampered.status, 409);
+    assert.equal(tampered.payload.error.code, 'DEPOSIT_ADDRESS_TAMPERED');
+    const adminView = await request(`/api/admin/users/${rootId}`, { cookie: adminCookie });
+    const checked = adminView.payload.data.depositAddresses.find((item) => item.network === 'TRC20');
+    assert.equal(checked.status, 'tampered');
+  });
 });

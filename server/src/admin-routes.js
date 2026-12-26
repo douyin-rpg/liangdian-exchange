@@ -309,7 +309,30 @@ export function createAdminRouter({ db, config, readJson, ok, getDataStatus = ()
     const userMatch = pathname.match(/^\/api\/admin\/users\/(\d+)$/);
     if (method === 'GET' && userMatch) {
       requireAdmin('users:read');
-      ok(res, getPlatformUser(db, parseId(userMatch[1])));
+      const id = parseId(userMatch[1]);
+      const detail = getPlatformUser(db, id);
+      ok(res, walletService?.enabled
+        ? { ...detail, depositAddresses: walletService.adminDepositAddresses(id) }
+        : { ...detail, depositAddresses: [] });
+      return;
+    }
+
+    const userDepositAddressMatch = pathname.match(/^\/api\/admin\/users\/(\d+)\/deposit-addresses\/([^/]+)$/);
+    if (method === 'PATCH' && userDepositAddressMatch) {
+      const current = requireAdmin('users:write');
+      if (!walletService?.enabled) {
+        throw new AppError('WALLET_NOT_ONCHAIN', '当前不是链上钱包模式，无法修改充值地址', 409);
+      }
+      const body = await readJson(req);
+      const result = walletService.setDepositAddressByAdmin({
+        admin: current,
+        userId: parseId(userDepositAddressMatch[1]),
+        network: decodeURIComponent(userDepositAddressMatch[2]).toUpperCase(),
+        address: body.address,
+        reason: body.reason,
+        req,
+      });
+      ok(res, result);
       return;
     }
 

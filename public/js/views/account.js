@@ -93,6 +93,8 @@ export async function renderAccount(root, ctx) {
  ]);
  if (!ctx.isActive()) return;
  const me = data.user;
+ const vip = data.vip || null;
+ const vipFeeLabel = vip ? `${Number(vip.feePct || 0).toFixed(2)}%` : '—';
  const code = data.team.referralCode;
  const markets = Array.isArray(marketsData) ? marketsData : [];
  const leaders = [...markets]
@@ -172,7 +174,7 @@ export async function renderAccount(root, ctx) {
  <div class="acct2-person-copy">
  <div class="acct2-name-row"><h2>${escapeHtml(me.displayName || me.username)}</h2></div>
  <p>@${escapeHtml(me.username)} <i></i> UID ${String(me.id).padStart(6, '0')}</p>
- <span class="acct2-since">${icon('clock', 12)} <span class="acct2-since-label">加入于</span> ${fmtDate(me.createdAt)}</span>
+ ${vip ? `<button type="button" class="acct2-vip-badge" data-vip-jump aria-label="查看 VIP 等级与权益">${icon('shield', 12)} <strong>${escapeHtml(vip.name)}</strong><span>现货手续费 ${vipFeeLabel}</span>${icon('chevronRight', 11)}</button>` : `<span class="acct2-since">${icon('clock', 12)} ${fmtDate(me.createdAt)}</span>`}
  </div>
  </div>
  <div class="acct2-total">
@@ -194,6 +196,29 @@ export async function renderAccount(root, ctx) {
  </div>
  <div class="acct2-hero-code"><span>邀请码</span><code>${escapeHtml(code || '—')}</code><button type="button" class="acct2-copy" data-copy="${escapeHtml(code)}">${icon('copy', 13)} 复制邀请码</button><a href="#/share">分享邀请 ${icon('arrowUpRight', 12)}</a></div>
  </section>
+
+ ${vip ? `<section class="panel acct2-card vip-card" id="acct2-vip" aria-labelledby="vip-title">
+ <div class="acct2-card-head vip-card-head">
+  <div><span class="eyebrow">VIP PROGRAM</span><h2 id="vip-title">VIP 等级与权益</h2><p class="vip-intro">按近 30 天现货成交额及合约开仓名义金额自动评定。等级越高，现货交易手续费越低，单笔提现额度越高。</p></div>
+  <div class="vip-level-seal"><span>${icon('shield', 16)}</span><div><small>当前等级</small><strong>${escapeHtml(vip.name)}</strong></div></div>
+ </div>
+ <div class="vip-summary-grid">
+  <div class="vip-progress-box">
+   <div class="vip-progress-top"><span>近 30 天交易量</span><strong>${fmtUsdt(vip.volume30d)} <small>USDT</small></strong></div>
+   <div class="vip-progress-track" role="progressbar" aria-label="VIP 等级进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Number(vip.progressPct).toFixed(2)}"><i style="width:${Math.max(0, Math.min(100, Number(vip.progressPct) || 0)).toFixed(2)}%"></i></div>
+   <div class="vip-progress-foot"><span>${vip.next ? `距离 ${escapeHtml(vip.next.name)} 还需 ${fmtUsdt(vip.next.remainingVolume)} USDT` : '已解锁最高 VIP 等级'}</span><strong>${vip.next ? `${Number(vip.progressPct).toFixed(2)}%` : '100%'}</strong></div>
+  </div>
+  <div class="vip-benefit-grid">
+   <div class="vip-benefit"><span class="vip-benefit-icon">${icon('trendUp', 18)}</span><div><small>现货交易手续费</small><strong>${vipFeeLabel}</strong><em>${Number(vip.feeDiscountPct) > 0 ? `较基础费率优惠 ${vip.feeDiscountPct}%` : '基础费率 · 交易量达标后自动下调'}</em></div></div>
+   <div class="vip-benefit"><span class="vip-benefit-icon">${icon('wallet', 18)}</span><div><small>单笔提现上限</small><strong>${fmtUsdt(vip.withdrawalLimit, 0)} <small>USDT</small></strong><em>按当前 VIP 等级核定</em></div></div>
+  </div>
+ </div>
+ <div class="vip-table-wrap"><table class="vip-tier-table">
+  <thead><tr><th>VIP 等级</th><th>近 30 天交易量（USDT）</th><th>现货交易手续费</th><th>单笔提现上限</th><th>状态</th></tr></thead>
+  <tbody>${vip.tiers.map((tier) => `<tr class="${tier.isCurrent ? 'is-current' : ''}"><td><span class="vip-tier-pill is-vip-${tier.level}">${escapeHtml(tier.name)}</span></td><td>${tier.level === 0 ? '≥ 0' : `≥ ${fmtUsdt(tier.minVolume, 0)}`}</td><td>${Number(tier.feePct).toFixed(2)}%</td><td>${fmtUsdt(tier.withdrawalLimit, 0)} USDT</td><td>${tier.isCurrent ? '<span class="vip-tier-state is-current">当前</span>' : tier.isUnlocked ? '<span class="vip-tier-state is-unlocked">已享</span>' : '<span class="vip-tier-state">未解锁</span>'}</td></tr>`).join('')}</tbody>
+ </table></div>
+ <p class="vip-footnote">${icon('info', 13)} VIP 等级随时按滚动 30 天的交易活动重新计算。费率下调对生效后的新成交生效；历史成交不追溯。</p>
+ </section>` : ''}
 
  <div class="acct2-columns">
  <div class="acct2-column-main">
@@ -247,6 +272,9 @@ export async function renderAccount(root, ctx) {
  </div>
  </div>
  </div>`;
+ root.querySelector('[data-vip-jump]')?.addEventListener('click', () => {
+  root.querySelector('#acct2-vip')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+ });
  root.querySelectorAll('[data-copy]').forEach((button) => button.addEventListener('click', async () => {
  if (!button.dataset.copy) return toast('邀请码尚未生成，请刷新重试', 'error');
  await copyText(button.dataset.copy, '邀请码已复制');
