@@ -36,7 +36,7 @@ Windows 也可以使用 `sandbox.cmd`：`start`、`reset`、`test`、`onchain-e2
 | 模块 | 功能 |
 | --- | --- |
 | 首次访问 | 蓝黑色动效落地页：公开市场数据卡、核心功能、账户安全说明、四步入驻指南；背景网格/极光/星链、实时价格卡、行情折线、按钮高光、卡片鼠标聚光与滚动入场动画；首屏行情折线可悬停/点击查看任意时间点的价格和涨跌；手机端自适应并尊重 `prefers-reduced-motion`。登录/注册弹窗；保留五语切换。 |
-| 官网与浏览器安装 | 独立官方安装页 `/download`（别名 `/install`）：一个入口覆盖 iPhone/iPad、Android、HarmonyOS 与桌面浏览器；自动识别设备并高亮对应步骤，支持 Chrome/Edge 原生安装提示，无安装提示时引导用户到对应浏览器菜单的“安装应用 / 添加到主屏幕”；带 PWA manifest、应用图标、Service Worker 离线页与落地页/登录页安装入口。**这是浏览器网页应用（PWA），不是 IPA / APK / HAP 原生安装包**；iOS 不能从网页直接安装 IPA（需 App Store/TestFlight 等），HarmonyOS NEXT 原生应用也需应用市场分发。 |
+| 官网与浏览器安装 | 全英文独立官方安装页 `/download`（别名 `/install`）：深色 midnight editorial 视觉，一个入口覆盖 iPhone/iPad、Android、HarmonyOS 与桌面浏览器；自动识别设备并高亮对应步骤，支持 Chrome/Edge 原生安装提示，无提示时引导到对应浏览器菜单的“Install app / Add to Home Screen”，含设备指南、体验亮点、三步安装、FAQ 与页内 CTA；带 PWA manifest、应用图标、Service Worker 离线页与落地页/登录页安装入口。**这是浏览器网页应用（PWA），不是 IPA / APK / HAP 原生安装包**；iOS 不能从网页直接安装 IPA（需 App Store/TestFlight 等），HarmonyOS NEXT 原生应用也需应用市场分发。 |
 | 总览与行情 | 内置 43 个交易对（15 个基础资产 + 28 个新增热门币种）：Gate.io 公开实时行情刷新价格、24H 涨跌、最高/最低、成交额与盘口，CoinGecko 提供补充市值、1H/7D、7 日走势与新增币种图标（交易所映射：EOS→A/Vaulta、GOLD→XAUT）；平台币由后台币种管理动态扩展，行情与交易页实时使用最新币种目录。 |
 | 登录与注册 | 登录/注册采用 Gate.com 风格独立双栏页面：登录支持邮箱/用户名、手机号（+86 等常见区号）与二维码三种方式；注册支持邮箱和手机号、昵称、可选邀请码、密码显示切换与分层校验。认证弹窗全屏进入，手机端自动隐藏左侧品牌区并改为单栏布局。 |
 | 币对行情 | Gate 同款“币对行情”列表：名称/币种图标、最新价与 ≈ USD 折算、24H 涨跌、24H 成交额、市值、自选星标、搜索、排序、涨跌幅/成交额/自选筛选、详情弹窗（24H 高低/成交额/市值/流通量/价格区间 + 24h 迷你走势）和直达交易。支持后台自定义币种动态追加，内置 43 对之外还可展示管理员上架的交易对。 |
@@ -81,6 +81,8 @@ Windows 也可以使用 `sandbox.cmd`：`start`、`reset`、`test`、`onchain-e2
 Service Worker 只缓存 Lumen 自身外壳和离线页（`lumen-shell-v1`），不缓存 `/api`、跨域行情或账户数据；无网络导航时回退到 `public/offline.html`。PWA 安装后与普通浏览器访问共用同一个网址、账号与数据。
 
 验收：`node scripts/pwa-smoke.mjs`（桌面 / iPhone / Android / HarmonyOS UA、manifest、安装提示与引导、图标、Service Worker、落地页入口，44/44 通过）；`node scripts/pwa-offline-check.mjs`（暂停本地服务后验证未知路由回退离线页并恢复服务，4/4 通过）。报告与截图在 `artifacts/pwa/`。
+
+安装页在 2026-12-26 改为全英文重设计：`download.html`、`styles-official.css`、`js/official.js` 与 `manifest.webmanifest` 同步更新；保留原来的设备检测、native install prompt、无提示回退、Service Worker 与 `/download`、`/install` 路由。桌面 1440px 与 iPhone / Android / HarmonyOS 的 390px 查看均无横向溢出；`scripts/pwa-smoke.mjs` 的英文断言和 no-CJK 检查 **44/44** 通过，截图在 `artifacts/pwa/`（`download-desktop-fold.png`、`download-ios-full.png` 等），分区截图在 `artifacts/official-redesign/`。
 
 ## 在线客服
 
@@ -283,6 +285,7 @@ node scripts/bots-i18n-check.mjs
 - 全站功能与页面复核（2026-12-25）：`scripts/e2e-onchain.mjs` 21 项检查通过；新增全站画廊审计，桌面 1440px 与手机 390px 各覆盖 18 个登录后页面，全部有正常 `<h1>`、无横向溢出、无破图、无 NaN/Infinity、无 console error、无失败请求（`artifacts/full-qa/`，脚本 `.tmp/qa-gallery.mjs`）。管理后台 9 个路由在 1440/390 两档均正常渲染（`artifacts/admin-fullqa/`，脚本 `.tmp/audit-admin-gate.mjs`）；手机后台宽表通过表格内部横向滚动查看，属于设计行为。小面积深色扫描发现并修复兑换方向按钮 `.swap-flip`，`THEME_MIN_AREA=300` 复查后前台剩余深色均仅为黑色顶栏、语言切换控件及选中周期按钮（设计色）。复核期间后端测试 58/58 仍通过。
 - 已知：旧 `scripts/e2e.mjs` / `admin-e2e.mjs` / `e2e-funding.mjs` 保留供参考，其中导航、理财入口或资金操作假设已随新版界面改变；不要把它们当作当前回归门槛。`scripts/e2e-account.mjs` 的旧 ledger 充提界面步骤也不适用于默认 onchain 模式（该脚本前 17 项账号/团队/KYC gate 仍通过，随后在等待旧充值表单处超时）；链上钱包应使用 `scripts/e2e-onchain.mjs`。重新生成五语 Dictionary 的脚本在 `.tmp/i18n-extract-new.mjs` / `.tmp/generate-i18n-v2.mjs`，不属于运行时依赖。修改中文 UI 后需重新抽取、生成并检查新词；英文检查中只有语言选择器的原生名称是中文，其余业务文案均为英文。
 - 官网安装页 / PWA（2026-12-25）：`/download` 与 `/install` 官方安装页、设备识别、按平台引导、安装提示、manifest、应用图标、Service Worker 与离线页已加入；手机 390px 宽度无横向溢出。`scripts/pwa-smoke.mjs` 最终 **44/44**，`scripts/pwa-offline-check.mjs` **4/4**（真实停本地服务验证离线页后自动恢复），截图/报告在 `artifacts/pwa/`。这是跨系统浏览器可安装的 PWA，不是可下载安装的 IPA/APK/HAP 原生包。
+- 下载页英文重设计（2026-12-26）：`/download` 全英文深色高级版，保留全部安装与 PWA 能力；更新 `official.js` / manifest 英文文案，`pwa-smoke.mjs` 断言同步，桌面与三个移动 UA 均 390/1440 无横向溢出、0 console error、0 failed request，44/44；`pwa-offline-check.mjs` 4/4 仍通过。
 - 在线客服（2026-12-25）：`scripts/support-api-smoke.mjs` **25/25**（注册、规则回答、转人工、管理端回复/筛选/优先级/关闭/重开/权限隔离/审计），`scripts/support-ui-smoke.mjs` **34/34**（桌面 1440 与手机 390 的用户端及后台真实点击流程、无横向溢出、四端 0 console error / 0 failed request）。报告和截图在 `artifacts/support/`（`api-report.json`、`ui-report.json` 及 `user-desktop-*.png`、`admin-desktop-*.png`、`user-mobile-support.png`、`admin-mobile-*.png`）。词典增补客服页后 `public/js/i18n-v2.js` 为 **1051 条源文案 × 4 目标语言**；英文支持页打开/等待/关闭/评分四状态无业务中文残留（`artifacts/support/i18n-report.json`）。
 - 资产分析与个人收益率（2026-12-25）：新增 `server/src/analytics.js` 与 `asset_snapshots` 快照、`GET /api/analytics/overview`、`GET /api/analytics/report`；资产页新增个人收益率卡片，新增 `#/analytics` 报告页（1/7/30/90/180/360 天及自定义区间，资产走势、构成、交易/收益分析）。`server/test/analytics.test.js` 5 项通过（后端总 63/63）；`scripts/analytics-ui-smoke.mjs` **26/26**（桌面+手机、区间切换/自定义/图表/无溢出/0 console error/0 failed request）；英文检查 `artifacts/analytics/i18n-report.json` 为空 CJK；截图在 `artifacts/analytics/`。今日/区间收益率无正基数时显示 `—`，基线未建立时显示 0 并标注基准时间。
 - 个人收益率与体验升级（2026-12-25）：交易台新增实时「持仓收益率」条；合约新增「未实现收益率 (ROE)」KPI 与顶部行情带指标，历史成交增加逐笔收益率列；KYC 国家/地区改为必选且不再默认中国大陆；无语言记录的新访客默认按浏览器语言进入（中文浏览器保持简体中文，非中文环境默认英文）。`scripts/returns-ui-smoke.mjs` **30/30**、`scripts/returns-mobile-contract-smoke.mjs` **8/8**、`scripts/returns-i18n-check.mjs` 在 trade/contracts/kyc 三页均无业务中文残留；报告和截图位于 `artifacts/returns/`。五语词典重建为 **1149 条源文案 × 4 目标语言**（另加 `i18n-official.js` 人工覆盖）；完整后端回归 **63/63** 通过。

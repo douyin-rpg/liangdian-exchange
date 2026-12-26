@@ -1,17 +1,17 @@
 {
   "id": "/",
-  "name": "Lumen Exchange · 数字资产交易终端",
+  "name": "Lumen Exchange · Digital Asset Trading Terminal",
   "short_name": "Lumen",
-  "description": "Lumen Exchange 官方网页应用：实时公开行情、现货交易、合约、钱包与资产管理。",
-  "lang": "zh-CN",
+  "description": "Lumen Exchange official web app: live public markets, spot trading, contracts, wallet and portfolio management.",
+  "lang": "en",
   "dir": "ltr",
   "start_url": "/#/dashboard",
   "scope": "/",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
   "orientation": "any",
-  "background_color": "#f5f8ff",
-  "theme_color": "#ffffff",
+  "background_color": "#060911",
+  "theme_color": "#060a13",
   "categories": ["finance", "productivity"],
   "icons": [
     {
@@ -35,16 +35,16 @@
   ],
   "shortcuts": [
     {
-      "name": "行情",
-      "short_name": "行情",
-      "description": "查看公开市场行情",
+      "name": "Markets",
+      "short_name": "Markets",
+      "description": "View live public market data",
       "url": "/#/markets",
       "icons": [{ "src": "/assets/app/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
-      "name": "现货交易",
-      "short_name": "交易",
-      "description": "打开现货交易终端",
+      "name": "Spot trading",
+      "short_name": "Trade",
+      "description": "Open the spot trading terminal",
       "url": "/#/trade?symbol=BTC%2FUSDT",
       "icons": [{ "src": "/assets/app/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }

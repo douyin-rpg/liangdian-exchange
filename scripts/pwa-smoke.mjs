@@ -54,10 +54,11 @@ const desk = await d.js(`(() => {
     official: Boolean(window.__lumenOfficial),
     script: q('script[type="module"]')?.getAttribute('src'),
     sections: [...document.querySelectorAll('section[id], div[id]')].map(n => n.id).filter(Boolean).slice(0, 30),
+    cjk: [...new Set(document.body.innerText.match(/[\u3400-\u9fff]/g) || [])].join(''),
   };
 })()`);
 console.log('DESKTOP', JSON.stringify(desk));
-check('desktop official page loaded', desk.title.includes('Lumen') && desk.h1?.includes('主屏幕') && desk.official, desk.title);
+check('desktop official page loaded in English', desk.title.includes('Lumen') && /home screen/i.test(desk.title) && desk.h1?.includes('See clearly') && desk.official && desk.cjk === '', `${desk.title} / cjk=${desk.cjk}`);
 check('desktop platform detected', desk.platform === 'desktop' && desk.cards.length === 3, `${desk.platform} ${desk.cards}`);
 check('desktop width clean', desk.scrollWidth === desk.width && desk.width === 1440, `${desk.scrollWidth}/${desk.width}`);
 check('desktop install controls', desk.installButtons >= 3 && desk.script?.includes('/js/official.js'), `buttons=${desk.installButtons}`);
@@ -93,7 +94,7 @@ const promptTest = await d.js(`(async () => {
 })()`);
 console.log('PROMPT', JSON.stringify(promptTest));
 check('beforeinstallprompt captured', promptTest.before.hasPrompt === true && promptTest.before.platform === 'desktop', JSON.stringify(promptTest.before));
-check('install click calls native prompt', promptTest.called === true && /正在安装/.test(promptTest.toast || '') && promptTest.toastVisible === true, promptTest.toast);
+check('install click calls native prompt', promptTest.called === true && /Installing Lumen/.test(promptTest.toast || '') && promptTest.toastVisible === true, promptTest.toast);
 check('prompt consumed after choice', promptTest.after.hasPrompt === false, JSON.stringify(promptTest.after));
 
 // Without a captured prompt, the button should send a desktop visitor to the guide.
@@ -105,7 +106,7 @@ const guideTest = await d.js(`(async () => {
   return { before, after: scrollY, toast: document.getElementById('official-toast')?.textContent, hasPrompt: window.__lumenOfficial.getState().hasPrompt };
 })()`);
 console.log('GUIDE', JSON.stringify(guideTest));
-check('fallback click scrolls to install guide', guideTest.after > guideTest.before && /安装步骤/.test(guideTest.toast || ''), `${guideTest.before}->${guideTest.after}`);
+check('fallback click scrolls to install guide', guideTest.after > guideTest.before && /installation steps/i.test(guideTest.toast || ''), `${guideTest.before}->${guideTest.after}`);
 
 const swReady = await waitSw(d);
 console.log('SW ready (desktop)', swReady);
@@ -152,8 +153,8 @@ for (const kind of ['ios', 'android', 'harmony']) {
   }; })()`);
   console.log(kind.toUpperCase(), JSON.stringify(s));
   check(`${kind}: detected + highlighted`, s.platform === kind && s.current === kind && s.aria === 'true' && s.width === 390 && s.sw === 390, JSON.stringify(s));
-  const expected = { ios: 'Safari', android: 'Chrome', harmony: '华为浏览器' }[kind];
-  check(`${kind}: hint reflects native prompt or platform`, (s.hint || '').includes(expected) || (s.hint || '').includes('已就绪'), s.hint);
+  const expected = { ios: 'Safari', android: 'Chrome', harmony: 'Huawei Browser' }[kind];
+  check(`${kind}: hint reflects native prompt or platform`, (s.hint || '').includes(expected) || (s.hint || '').includes('Ready to install'), s.hint);
   await b.screenshot(path.join(OUT, `download-${kind}-top.png`));
   if (kind === 'ios') await b.screenshot(path.join(OUT, 'download-ios-full.png'), { fullPage: true });
   // Chrome may already have fired the real beforeinstallprompt. Replace it with a
@@ -193,7 +194,7 @@ attach(l, lErrors, lFailed);
 await l.goto(`${BASE}/?pwa-landing=${Date.now()}`, 4300);
 const landing = await l.js(`(() => { const a = document.querySelector('a.landing-header-install'); const foot = [...document.querySelectorAll('.landing-footer-links a')].find(x => /安装 App/.test(x.textContent)); return { count: document.querySelectorAll('a.landing-header-install').length, href: a?.getAttribute('href'), text: a?.textContent, foot: foot?.getAttribute('href'), manifest: document.querySelector('link[rel="manifest"]')?.getAttribute('href'), touch: document.querySelector('link[rel="apple-touch-icon"]')?.getAttribute('href'), h1: document.querySelector('h1')?.innerText, sw: 'serviceWorker' in navigator }; })()`);
 console.log('LANDING ENTRY', JSON.stringify(landing));
-check('landing install link present', landing.count >= 1 && landing.href === '/download' && landing.text?.includes('安装 App'), JSON.stringify(landing));
+check('landing install link present', landing.count >= 1 && landing.href === '/download' && (/安装 App|Install App/i.test(landing.text || '')), JSON.stringify(landing));
 check('landing manifest and touch icon', landing.manifest === '/manifest.webmanifest' && landing.touch === '/assets/app/apple-touch-icon.png', JSON.stringify(landing));
 await l.screenshot(path.join(OUT, 'landing-install-entry.png'));
 const lSw = await waitSw(l, 16000);

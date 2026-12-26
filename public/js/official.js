@@ -4,14 +4,14 @@ const PLATFORM_LABELS = {
   ios: 'iPhone / iPad',
   android: 'Android',
   harmony: 'HarmonyOS',
-  desktop: '桌面浏览器',
+  desktop: 'desktop browser',
 };
 
 const PLATFORM_HINTS = {
-  ios: 'Safari：点分享 → 添加到主屏幕',
-  android: 'Chrome：菜单 ⋮ → 安装应用',
-  harmony: '华为浏览器：菜单 → 添加至桌面',
-  desktop: 'Chrome / Edge：地址栏安装图标或菜单 → 安装应用',
+  ios: 'Safari: Share → Add to Home Screen',
+  android: 'Chrome: menu ⋮ → Install app',
+  harmony: 'Huawei Browser: menu → Add to Home Screen',
+  desktop: 'Chrome / Edge: install icon in the address bar or menu → Install app',
 };
 
 /**
@@ -50,12 +50,12 @@ function showToast(message) {
 }
 
 function reflectInstallState(platform = detectPlatform()) {
-  const state = standalone ? '已安装 · 正在作为独立应用运行' : (deferredPrompt
-    ? '已就绪 · 点击按钮即可一键安装'
+  const state = standalone ? 'Installed · Running as a standalone app' : (deferredPrompt
+    ? 'Ready to install · Click the button to add Lumen'
     : PLATFORM_HINTS[platform]);
   queryAll('[data-install-state]').forEach((node) => { node.textContent = state; });
   queryAll('[data-install-label]').forEach((node) => {
-    node.textContent = standalone ? 'Lumen 已安装' : '安装 Lumen 网页应用';
+    node.textContent = standalone ? 'Lumen is installed' : 'Install Lumen';
   });
   document.documentElement.classList.toggle('lumen-installed', standalone);
   document.documentElement.classList.toggle('lumen-installable', Boolean(deferredPrompt));
@@ -66,7 +66,7 @@ function reflectDevice() {
   const label = PLATFORM_LABELS[platform];
   document.documentElement.dataset.detectedPlatform = platform;
   queryAll('[data-detected-device]').forEach((node) => {
-    node.textContent = `检测到 ${label} · ${platform === 'desktop' ? 'Chrome / Edge 可直接安装' : '已高亮对应安装方式'}`;
+    node.textContent = `Detected ${label} · ${platform === 'desktop' ? 'Chrome / Edge can install directly' : 'matching install steps highlighted'}`;
   });
   queryAll('[data-platform-card]').forEach((card) => {
     const isCurrent = card.dataset.platformCard === platform;
@@ -87,13 +87,13 @@ function prefersGuide() {
     target.classList.add('is-attention');
     window.setTimeout(() => target.classList.remove('is-attention'), 1600);
   }
-  showToast(`已定位到 ${PLATFORM_LABELS[platform]} 的安装步骤。${PLATFORM_HINTS[platform]}。`);
+  showToast(`Showing installation steps for ${PLATFORM_LABELS[platform]}. ${PLATFORM_HINTS[platform]}.`);
 }
 
 async function handleInstallClick(event) {
   if (standalone) {
     event.preventDefault();
-    showToast('Lumen 已安装。你可以直接从主屏幕图标打开它。');
+    showToast('Lumen is already installed. Open it from its icon on your home screen.');
     return;
   }
   if (!deferredPrompt) {
@@ -108,13 +108,13 @@ async function handleInstallClick(event) {
     const choice = await prompt.userChoice;
     deferredPrompt = null;
     if (choice?.outcome === 'accepted') {
-      showToast('正在安装 Lumen…安装完成后，图标会出现在主屏幕。');
+      showToast('Installing Lumen… The icon will appear on your home screen when it is ready.');
     } else {
-      showToast('已取消安装。你可以按页面上的步骤手动添加到主屏幕。');
+      showToast('Installation dismissed. Follow the steps on this page to add Lumen manually.');
     }
   } catch {
     deferredPrompt = null;
-    showToast('浏览器没有完成安装请求。请按页面步骤手动添加到主屏幕。');
+    showToast('The browser could not complete the install prompt. Follow the steps on this page to add Lumen manually.');
   }
   reflectInstallState();
 }
@@ -136,7 +136,7 @@ function initOfficialPage() {
     deferredPrompt = null;
     standalone = true;
     reflectInstallState();
-    showToast('Lumen 已添加到你的设备。下次可以从主屏幕直接打开。');
+    showToast('Lumen has been added to your device. Open it any time from your home screen.');
   });
 
   window.matchMedia('(display-mode: standalone)').addEventListener?.('change', (event) => {
