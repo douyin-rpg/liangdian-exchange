@@ -23,6 +23,22 @@ function statusLabel(position) {
 
 function clamp(value, min, max) { return Math.min(max, Math.max(min, value)); }
 
+function inputPriceValue(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n <= 0) return '';
+  if (n >= 1000) return n.toFixed(2);
+  if (n >= 1) return n.toFixed(4);
+  if (n >= 0.01) return n.toFixed(5);
+  return n.toFixed(8).replace(/0+$/, '').replace(/\.$/, '');
+}
+
+function positionPnlAt(position, price) {
+  if (!Number.isFinite(price)) return null;
+  const entry = Number(position.entryPrice) || 0;
+  const qty = Number(position.quantity) || 0;
+  return (position.side === 'long' ? price - entry : entry - price) * qty;
+}
+
 const INTERVAL_TEXT = { 1: '1m', 5: '5m', 15: '15m', 30: '30m', 60: '1H', 240: '4H', 1440: '1D' };
 
 function chartSourceText(meta) {
@@ -132,20 +148,69 @@ function historyRow(row, tones) {
 }
 
 function protectionModal(position, onSaved) {
-  const direction = position.side === 'long' ? '高于当前标记价' : '低于当前标记价';
+  const isLong = position.side === 'long';
+  const mark = Number(position.markPrice) || 0;
+  const liquidation = Number(position.liquidationPrice) || 0;
+  const entry = Number(position.entryPrice) || 0;
+  const margin = Number(position.margin) || 0;
+  const tpDirection = isLong ? '高于' : '低于';
+  const slDirection = isLong ? '低于' : '高于';
+  const tpQuick = [5, 10, 20, 50];
+  const slQuick = [0.5, 1, 2, 5, 10];
+  const stopRoomPct = mark > 0 ? Math.max(0, (isLong ? mark - liquidation : liquidation - mark) / mark * 100) : 0;
+  const suggestedStop = (factor) => Math.max(0.01, Math.floor(stopRoomPct * factor * 100) / 100);
+  const priceAt = (kind, pct) => mark * (1 + (kind === 'tp' ? (isLong ? 1 : -1) : (isLong ? -1 : 1)) * pct / 100);
+  const priceError = (kind, price) => {
+    if (price == null) return null;
+    if (!Number.isFinite(price) || price <= 0) return '请输入有效的价格';
+    if (kind === 'tp' && (isLong ? price <= mark : price >= mark)) return `止盈价需${tpDirection}当前标记价`;
+    if (kind === 'sl' && (isLong ? price >= mark : price <= mark)) return `止损价需${slDirection}当前标记价`;
+    if (kind === 'sl' && (isLong ? price <= liquidation : price >= liquidation)) return `止损价需${isLong ? '高于' : '低于'}强平价，否则会先触发强平`;
+    return null;
+  };
+  const presetValid = (kind, pct) => !priceError(kind, priceAt(kind, pct));
+  const templates = [
+    { label: '稳健', tp: 10, sl: suggestedStop(0.25) },
+    { label: '均衡', tp: 20, sl: suggestedStop(0.4) },
+    { label: '进取', tp: 30, sl: suggestedStop(0.6) },
+  ].filter((preset) => presetValid('tp', preset.tp) && presetValid('sl', preset.sl));
+  const breakEvenValid = isLong ? entry < mark && entry > liquidation : entry > mark && entry < liquidation;
   openModal({
     title: '调整止盈 / 止损',
     eyebrow: `POSITION PROTECTION · ${position.symbol} ${sideLabel(position.side)} ${position.leverage}×`,
     content: `<form class="contract-protection-form" data-contract-protection-form autocomplete="off">
       <div class="contract-protection-quote">
-        <span>当前标记价 <b>${fmtPrice(position.markPrice)}</b></span>
-        <span>强平价 <b class="negative">${fmtPrice(position.liquidationPrice)}</b></span>
+        <span>当前标记价 <b>${fmtPrice(mark)}</b></span>
+        <span>强平价 <b class="negative">${fmtPrice(liquidation)}</b></span>
+        <span>开仓价 <b>${fmtPrice(entry)}</b></span>
+      </div>
+      <div class="protection-templates">
+        <span class="protection-presets-label">快捷方案 <small>按当前标记价换算</small></span>
+        <div class="protection-template-list">
+          ${templates.map(({ label, tp, sl }) => `<button type="button" class="protection-template" data-protection-template="${tp}:${sl}" title="止盈 +${tp}% / 止损 ${sl}%"><b>${label}</b><span>+${tp}% / −${sl}%</span></button>`).join('')}
+        </div>
       </div>
       <div class="contract-protection-grid">
-        <label class="field"><span>止盈价 <small>可选</small></span><input name="takeProfitPrice" data-protection-tp type="number" min="0" step="any" inputmode="decimal" value="${position.takeProfitPrice ?? ''}" placeholder="高于标记价"></label>
-        <label class="field"><span>止损价 <small>可选</small></span><input name="stopLossPrice" data-protection-sl type="number" min="0" step="any" inputmode="decimal" value="${position.stopLossPrice ?? ''}" placeholder="低于标记价"></label>
+        <div class="protection-card protection-card-tp">
+          <div class="protection-card-head">
+            <label for="protection-tp">止盈价 <small>${tpDirection}标记价</small></label>
+            <button type="button" class="protection-clear" data-protection-clear="tp">清除</button>
+          </div>
+          <div class="protection-price-input"><input id="protection-tp" name="takeProfitPrice" data-protection-tp type="number" min="0" step="any" inputmode="decimal" value="${position.takeProfitPrice ?? ''}" placeholder="输入目标价"><span>USDT</span></div>
+          <div class="protection-quick-row"><span>距标记</span>${tpQuick.map((pct) => `<button type="button" data-protection-quick="tp" data-protection-pct="${pct}" ${presetValid('tp', pct) ? '' : 'disabled'}>+${pct}%</button>`).join('')}</div>
+          <p class="protection-preview" data-protection-tp-preview aria-live="polite"></p>
+        </div>
+        <div class="protection-card protection-card-sl">
+          <div class="protection-card-head">
+            <label for="protection-sl">止损价 <small>${slDirection}标记价</small></label>
+            <button type="button" class="protection-clear" data-protection-clear="sl">清除</button>
+          </div>
+          <div class="protection-price-input"><input id="protection-sl" name="stopLossPrice" data-protection-sl type="number" min="0" step="any" inputmode="decimal" value="${position.stopLossPrice ?? ''}" placeholder="输入止损价"><span>USDT</span></div>
+          <div class="protection-quick-row"><span>距标记</span>${slQuick.map((pct) => `<button type="button" data-protection-quick="sl" data-protection-pct="${pct}" ${presetValid('sl', pct) ? '' : 'disabled'}>−${pct}%</button>`).join('')}<button type="button" class="protection-break-even" data-protection-breakeven ${breakEvenValid ? '' : 'disabled'} title="${breakEvenValid ? '将止损设在开仓价，锁定不亏损' : '当前标记价尚未优于开仓价，无法设置保本止损'}">保本损</button></div>
+          <p class="protection-preview" data-protection-sl-preview aria-live="polite"></p>
+        </div>
       </div>
-      <p class="contract-protection-hint">${icon('info', 14)} 做多时止盈应${direction}，止损应低于标记价；做空反之。留空可取消已设置的保护价。</p>
+      <p class="contract-protection-hint">${icon('info', 14)} 快捷比例按标记价换算，做空时价格方向相反。止损必须早于强平价；止盈、止损均可单独设置或清空。</p>
       <div class="form-error" data-protection-error role="alert" hidden></div>
       <div class="modal-actions">
         <button type="button" class="btn btn-ghost" data-protection-cancel>取消</button>
@@ -156,12 +221,83 @@ function protectionModal(position, onSaved) {
   const modal = document.getElementById('modal-root');
   const form = modal.querySelector('[data-contract-protection-form]');
   const error = modal.querySelector('[data-protection-error]');
+  modal.querySelector('.modal')?.classList.add('modal-protection');
+  const tpField = form?.querySelector('[data-protection-tp]');
+  const slField = form?.querySelector('[data-protection-sl]');
+  const submitButton = form?.querySelector('button[type="submit"]');
+  const priceOf = (field) => {
+    const raw = String(field?.value ?? '').trim();
+    if (!raw) return null;
+    const value = Number(raw);
+    return Number.isFinite(value) ? value : NaN;
+  };
+  const setPreview = (kind, price, label) => {
+    const preview = form.querySelector(`[data-protection-${kind}-preview]`);
+    const field = kind === 'tp' ? tpField : slField;
+    if (!preview) return null;
+    const problem = price == null ? null : priceError(kind, price);
+    if (problem) {
+      preview.dataset.state = 'error';
+      preview.textContent = `${icon('info', 12)} ${problem}`;
+      field?.setAttribute('aria-invalid', 'true');
+      return problem;
+    }
+    field?.removeAttribute('aria-invalid');
+    if (price == null) {
+      preview.dataset.state = 'muted';
+      preview.textContent = `${label} 未设置 · 留空不会启用该保护`;
+      return null;
+    }
+    const pnl = positionPnlAt(position, price);
+    const pct = mark > 0 ? ((price / mark - 1) * 100) : 0;
+    const roe = margin > 0 && pnl != null ? (pnl / margin) * 100 : 0;
+    const tone = pnl != null && pnl < 0 ? 'negative' : 'positive';
+    preview.dataset.state = 'ok';
+    preview.innerHTML = `<b>距标记 ${pct >= 0 ? '+' : '−'}${Math.abs(pct).toFixed(2)}%</b><span>触发预估 <strong class="${tone}">${pnl >= 0 ? '+' : '−'}${fmtUsdt(Math.abs(pnl), 2)} USDT</strong> · ROE ${roe >= 0 ? '+' : '−'}${Math.abs(roe).toFixed(2)}%</span>`;
+    return null;
+  };
+  const syncProtectionModal = () => {
+    const tp = priceOf(tpField);
+    const sl = priceOf(slField);
+    const tpProblem = setPreview('tp', tp, '止盈');
+    const slProblem = setPreview('sl', sl, '止损');
+    const invalid = Boolean(tpProblem || slProblem);
+    if (submitButton) submitButton.disabled = invalid;
+    form.querySelectorAll('[data-protection-clear]').forEach((clear) => {
+      const field = clear.dataset.protectionClear === 'tp' ? tpField : slField;
+      clear.disabled = !String(field?.value ?? '').trim();
+    });
+    return !invalid;
+  };
+  const setPrice = (field, price) => {
+    if (!field) return;
+    field.value = inputPriceValue(price);
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  tpField?.addEventListener('input', () => { error.hidden = true; syncProtectionModal(); });
+  slField?.addEventListener('input', () => { error.hidden = true; syncProtectionModal(); });
+  form?.querySelectorAll('[data-protection-quick]').forEach((button) => button.addEventListener('click', () => {
+    const kind = button.dataset.protectionQuick;
+    const price = priceAt(kind, Number(button.dataset.protectionPct) || 0);
+    setPrice(kind === 'tp' ? tpField : slField, price);
+  }));
+  form?.querySelectorAll('[data-protection-template]').forEach((button) => button.addEventListener('click', () => {
+    const [tpPct, slPct] = button.dataset.protectionTemplate.split(':').map(Number);
+    setPrice(tpField, priceAt('tp', tpPct));
+    setPrice(slField, priceAt('sl', slPct));
+  }));
+  form?.querySelectorAll('[data-protection-clear]').forEach((button) => button.addEventListener('click', () => {
+    setPrice(button.dataset.protectionClear === 'tp' ? tpField : slField, null);
+  }));
+  form?.querySelector('[data-protection-breakeven]')?.addEventListener('click', () => setPrice(slField, entry));
+  syncProtectionModal();
   modal.querySelector('[data-protection-cancel]')?.addEventListener('click', () => closeModal());
   form?.addEventListener('submit', async (event) => {
     event.preventDefault();
     error.hidden = true;
-    const tp = form.querySelector('[data-protection-tp]').value.trim();
-    const sl = form.querySelector('[data-protection-sl]').value.trim();
+    if (!syncProtectionModal()) return;
+    const tp = tpField.value.trim();
+    const sl = slField.value.trim();
     const button = form.querySelector('button[type="submit"]');
     button.disabled = true;
     try {
@@ -172,7 +308,7 @@ function protectionModal(position, onSaved) {
       toast('止盈 / 止损已更新，风控引擎将按新价格执行', 'success');
       await onSaved();
     } catch (err) {
-      button.disabled = false;
+      syncProtectionModal();
       error.hidden = false;
       error.textContent = err.message || '保存失败';
     }
@@ -304,8 +440,24 @@ export async function render(root, ctx) {
           </div>
 
           <div class="contract-protection-fields">
-            <div class="field"><label for="contract-tp">止盈价 <small>可选</small></label><input id="contract-tp" name="takeProfitPrice" data-contract-tp type="number" step="any" inputmode="decimal" placeholder="高于开仓价"><small class="contract-estimate-pnl" data-contract-tp-pnl>—</small></div>
-            <div class="field"><label for="contract-sl">止损价 <small>可选</small></label><input id="contract-sl" name="stopLossPrice" data-contract-sl type="number" step="any" inputmode="decimal" placeholder="低于开仓价"><small class="contract-estimate-pnl" data-contract-sl-pnl>—</small></div>
+            <div class="field">
+              <label for="contract-tp">止盈价 <small>可选</small></label>
+              <input id="contract-tp" name="takeProfitPrice" data-contract-tp type="number" step="any" inputmode="decimal" placeholder="高于开仓价">
+              <div class="protection-field-quick" aria-label="止盈快捷比例">
+                ${[5, 10, 20, 50].map((pct) => `<button type="button" data-contract-tp-quick="${pct}" title="按当前标记价计算止盈">${pct}%</button>`).join('')}
+                <button type="button" class="is-clear" data-contract-protection-clear="tp">清除</button>
+              </div>
+              <small class="contract-estimate-pnl" data-contract-tp-pnl>—</small>
+            </div>
+            <div class="field">
+              <label for="contract-sl">止损价 <small>可选</small></label>
+              <input id="contract-sl" name="stopLossPrice" data-contract-sl type="number" step="any" inputmode="decimal" placeholder="低于开仓价">
+              <div class="protection-field-quick" aria-label="止损快捷比例">
+                ${[1, 2, 5, 10].map((pct) => `<button type="button" data-contract-sl-quick="${pct}" title="按当前标记价计算止损">${pct}%</button>`).join('')}
+                <button type="button" class="is-clear" data-contract-protection-clear="sl">清除</button>
+              </div>
+              <small class="contract-estimate-pnl" data-contract-sl-pnl>—</small>
+            </div>
           </div>
 
           <div class="form-error" data-contract-error role="alert" hidden></div>
@@ -780,6 +932,27 @@ export async function render(root, ctx) {
   [leverageInput, marginInput, tpInput, slInput].forEach((node) => node.addEventListener('input', () => { errorBox.hidden = true; syncPreview(); }));
   root.querySelectorAll('[data-contract-leverage-preset]').forEach((button) => button.addEventListener('click', () => {
     leverageInput.value = button.dataset.contractLeveragePreset;
+    syncPreview();
+  }));
+  const setProtectionQuick = (kind, pct) => {
+    const price = Number(currentMarket()?.price) || 0;
+    if (price <= 0) return;
+    const favorable = kind === 'tp' ? (side === 'long' ? 1 : -1) : (side === 'long' ? -1 : 1);
+    const input = kind === 'tp' ? tpInput : slInput;
+    input.value = inputPriceValue(price * (1 + favorable * pct / 100));
+    errorBox.hidden = true;
+    syncPreview();
+  };
+  root.querySelectorAll('[data-contract-tp-quick]').forEach((button) => button.addEventListener('click', () => {
+    setProtectionQuick('tp', Number(button.dataset.contractTpQuick) || 0);
+  }));
+  root.querySelectorAll('[data-contract-sl-quick]').forEach((button) => button.addEventListener('click', () => {
+    setProtectionQuick('sl', Number(button.dataset.contractSlQuick) || 0);
+  }));
+  root.querySelectorAll('[data-contract-protection-clear]').forEach((button) => button.addEventListener('click', () => {
+    const input = button.dataset.contractProtectionClear === 'tp' ? tpInput : slInput;
+    input.value = '';
+    errorBox.hidden = true;
     syncPreview();
   }));
   root.querySelectorAll('[data-contract-margin-pct]').forEach((button) => button.addEventListener('click', () => {

@@ -6,6 +6,7 @@ import { V2_MESSAGES } from './i18n-v2.js';
 import { OFFICIAL_MESSAGES } from './i18n-official.js';
 import { MOBILE_PRO_MESSAGES } from './i18n-mobile-pro.js';
 import { CHART_OPS_MESSAGES } from './i18n-chart-ops.js';
+import { PROTECTION_MESSAGES } from './i18n-protection.js';
 
 // The freshly extracted layer covers every string currently rendered by the
 // app. Its long, complete sentences take priority over the earlier fragment
@@ -20,6 +21,7 @@ for (const locale of ['en', 'ja', 'ko', 'es']) {
     ...(OFFICIAL_MESSAGES[locale] || {}),
     ...(MOBILE_PRO_MESSAGES[locale] || {}),
     ...(CHART_OPS_MESSAGES[locale] || {}),
+    ...(PROTECTION_MESSAGES[locale] || {}),
   };
 }
 

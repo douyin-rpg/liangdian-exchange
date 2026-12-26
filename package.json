@@ -42,6 +42,9 @@
     "vip:mobile": "node scripts/vip-mobile-smoke.mjs",
     "vip:admin": "node scripts/vip-admin-ui-smoke.mjs",
     "announcements:ui": "node scripts/announcements-ui-smoke.mjs",
-    "announcements:mobile": "node scripts/announcements-mobile-smoke.mjs"
+    "announcements:mobile": "node scripts/announcements-mobile-smoke.mjs",
+    "protection:ui": "node scripts/protection-ui-smoke.mjs",
+    "protection:mobile": "node scripts/protection-mobile-smoke.mjs",
+    "protection:i18n": "node scripts/protection-i18n-check.mjs"
   }
 }

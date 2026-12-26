@@ -1,0 +1,414 @@
+/* Position protection: quick, percentage-based take-profit / stop-loss editing. */
+html[data-skin="gate"] .modal.modal-protection {
+  width: min(100%, 680px);
+  max-width: 680px;
+  padding: 24px 24px 21px;
+}
+
+html[data-skin="gate"] .modal-protection .modal-actions {
+  margin-top: 15px;
+}
+
+html[data-skin="gate"] .contract-protection-form {
+  display: grid;
+  gap: 13px;
+}
+
+html[data-skin="gate"] .contract-protection-quote {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 11px 13px;
+  border: 1px solid #e4ebf5;
+  border-radius: 12px;
+  background: #f6f9fd;
+  color: #66758b !important;
+  font-size: 0.72rem;
+}
+
+html[data-skin="gate"] .contract-protection-quote > span {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 3px 6px;
+}
+
+html[data-skin="gate"] .contract-protection-quote b {
+  color: #0b0f17 !important;
+  font-family: var(--num);
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+html[data-skin="gate"] .contract-protection-quote b.negative {
+  color: #df4556 !important;
+}
+
+html[data-skin="gate"] .protection-templates {
+  padding: 11px 13px;
+  border: 1px solid #e4ebf5;
+  border-radius: 12px;
+  background: #fff;
+}
+
+html[data-skin="gate"] .protection-presets-label {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin-bottom: 8px;
+  color: #0b0f17 !important;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+html[data-skin="gate"] .protection-presets-label small {
+  color: #78869a !important;
+  font-size: 0.62rem;
+  font-weight: 400;
+}
+
+html[data-skin="gate"] .protection-template-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+html[data-skin="gate"] .protection-template {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 1px solid #dce7f5;
+  border-radius: 9px;
+  background: #f7faff;
+  color: #1b57cf !important;
+  font-size: 0.68rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color .16s ease, background .16s ease, transform .16s ease;
+}
+
+html[data-skin="gate"] .protection-template span {
+  color: #66758b !important;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+html[data-skin="gate"] .protection-template:hover:not(:disabled) {
+  border-color: #9dbdf8;
+  background: #edf4ff;
+  transform: translateY(-1px);
+}
+
+html[data-skin="gate"] .protection-template:disabled,
+html[data-skin="gate"] .protection-quick-row button:disabled {
+  opacity: .42;
+  cursor: not-allowed;
+  transform: none;
+}
+
+html[data-skin="gate"] .contract-protection-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+html[data-skin="gate"] .protection-card {
+  min-width: 0;
+  padding: 13px;
+  border: 1px solid #e4ebf5;
+  border-radius: 13px;
+  background: #fff;
+}
+
+html[data-skin="gate"] .protection-card-tp {
+  border-top: 2px solid #25a67b;
+}
+
+html[data-skin="gate"] .protection-card-sl {
+  border-top: 2px solid #e85767;
+}
+
+html[data-skin="gate"] .protection-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+html[data-skin="gate"] .protection-card-head label {
+  margin: 0;
+  color: #0b0f17 !important;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+html[data-skin="gate"] .protection-card-head label small {
+  margin-left: 4px;
+  color: #8794a8 !important;
+  font-size: 0.64rem;
+  font-weight: 400;
+}
+
+html[data-skin="gate"] .protection-clear {
+  padding: 3px 5px;
+  border: 0;
+  background: transparent;
+  color: #2a62d3 !important;
+  font-size: 0.66rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+html[data-skin="gate"] .protection-clear:disabled {
+  color: #b5c0cd !important;
+  cursor: default;
+}
+
+html[data-skin="gate"] .protection-price-input {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+html[data-skin="gate"] .protection-price-input input {
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 50px 8px 12px;
+  border: 1px solid #dbe4ef;
+  border-radius: 9px;
+  outline: 0;
+  background: #f8faff;
+  color: #0b0f17 !important;
+  font-family: var(--num);
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.2;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+html[data-skin="gate"] .protection-price-input input::-webkit-outer-spin-button,
+html[data-skin="gate"] .protection-price-input input::-webkit-inner-spin-button {
+  margin: 0;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+html[data-skin="gate"] .protection-price-input input:focus {
+  border-color: #2e63ed;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(46, 99, 237, .12);
+}
+
+html[data-skin="gate"] .protection-price-input input[aria-invalid="true"] {
+  border-color: #df4556;
+  background: #fff7f8;
+}
+
+html[data-skin="gate"] .protection-price-input > span {
+  position: absolute;
+  right: 11px;
+  color: #8a97ab !important;
+  font-size: 0.64rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+html[data-skin="gate"] .protection-quick-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+html[data-skin="gate"] .protection-quick-row > span {
+  margin-right: 1px;
+  color: #8b98ab !important;
+  font-size: 0.61rem;
+  white-space: nowrap;
+}
+
+html[data-skin="gate"] .protection-quick-row button {
+  min-width: 35px;
+  padding: 4px 6px;
+  border: 1px solid #dce6f3;
+  border-radius: 6px;
+  background: #f8faff;
+  color: #3864a8 !important;
+  font-family: var(--num);
+  font-size: 0.63rem;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+html[data-skin="gate"] .protection-quick-row button:hover:not(:disabled) {
+  border-color: #9bbbf7;
+  background: #edf4ff;
+}
+
+html[data-skin="gate"] .protection-quick-row button.protection-break-even {
+  min-width: auto;
+  padding-inline: 8px;
+  border-color: #f1dab0;
+  background: #fffaf0;
+  color: #9a6516 !important;
+}
+
+html[data-skin="gate"] .protection-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 33px;
+  margin: 9px 0 0;
+  color: #66758b !important;
+  font-size: 0.64rem;
+  line-height: 1.55;
+}
+
+html[data-skin="gate"] .protection-preview[data-state="muted"] {
+  color: #98a5b6 !important;
+}
+
+html[data-skin="gate"] .protection-preview[data-state="error"] {
+  color: #c83f50 !important;
+  font-weight: 600;
+}
+
+html[data-skin="gate"] .protection-preview b {
+  color: inherit !important;
+  font-size: 0.68rem;
+}
+
+html[data-skin="gate"] .protection-preview strong {
+  font-family: var(--num);
+  font-weight: 700;
+  margin-left: 0.3em;
+}
+
+html[data-skin="gate"] .protection-preview strong.positive {
+  color: #078f6c !important;
+}
+
+html[data-skin="gate"] .protection-preview strong.negative {
+  color: #df4556 !important;
+}
+
+html[data-skin="gate"] .protection-preview svg {
+  margin-right: 3px;
+  vertical-align: -2px;
+}
+
+html[data-skin="gate"] .contract-protection-hint {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  color: #78869a !important;
+  font-size: 0.64rem;
+  line-height: 1.65;
+}
+
+html[data-skin="gate"] .contract-protection-hint svg {
+  flex: none;
+  margin-top: 2px;
+  color: #2a62d3 !important;
+}
+
+html[data-skin="gate"] .modal.modal-protection .form-error {
+  margin: 0;
+}
+
+html[data-skin="gate"] .contract-protection-form .modal-actions {
+  justify-content: flex-end;
+  margin-top: 0;
+}
+
+/* Quick percent chips under TP/SL inputs on the opening ticket. */
+html[data-skin="gate"] .contract-ticket-pro .protection-field-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 5px;
+}
+
+html[data-skin="gate"] .contract-ticket-pro .protection-field-quick button {
+  min-width: 32px;
+  padding: 3px 6px;
+  border: 1px solid #dde7f3;
+  border-radius: 6px;
+  background: #f8fbff;
+  color: #49678c !important;
+  font-family: var(--num);
+  font-size: 0.61rem;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+html[data-skin="gate"] .contract-ticket-pro .protection-field-quick button:hover {
+  border-color: #9dbdf8;
+  background: #edf4ff;
+  color: #1955cb !important;
+}
+
+html[data-skin="gate"] .contract-ticket-pro .protection-field-quick button.is-clear {
+  border-color: transparent;
+  background: transparent;
+  color: #7b8aa0 !important;
+}
+
+@media (max-width: 760px) {
+  html[data-skin="gate"] .modal.modal-protection {
+    max-height: calc(100dvh - 20px);
+    padding: 18px 15px 15px;
+    border-radius: 15px;
+  }
+
+  html[data-skin="gate"] .contract-protection-form {
+    gap: 10px;
+  }
+
+  html[data-skin="gate"] .contract-protection-quote {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 9px 10px;
+  }
+
+  html[data-skin="gate"] .protection-templates {
+    padding: 9px 10px;
+  }
+
+  html[data-skin="gate"] .protection-template {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 1px;
+    padding: 6px 8px;
+  }
+
+  html[data-skin="gate"] .contract-protection-grid {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+
+  html[data-skin="gate"] .protection-card {
+    padding: 11px;
+  }
+
+  html[data-skin="gate"] .contract-protection-form .modal-actions {
+    position: sticky;
+    bottom: -15px;
+    z-index: 1;
+    padding: 10px 0 0;
+    background: linear-gradient(to top, #fff 75%, rgba(255, 255, 255, .9));
+  }
+
+  html[data-skin="gate"] .contract-protection-form .modal-actions .btn {
+    flex: 1;
+    justify-content: center;
+  }
+}
