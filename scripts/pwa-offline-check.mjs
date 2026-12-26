@@ -36,7 +36,7 @@ try {
   claim('service worker ready before outage', swReady === true, swReady);
   await b.goto(`${BASE}/download?offline-controlled=${Date.now()}`, 1900);
   const controlled = await b.js(`(async () => ({ controller: Boolean(navigator.serviceWorker.controller), caches: await caches.keys(), path: location.pathname }))()`);
-  claim('download page controlled by service worker', controlled.controller === true && controlled.caches.includes('lumen-shell-v1'), JSON.stringify(controlled));
+  claim('download page controlled by service worker', controlled.controller === true && controlled.caches.includes('lumen-shell-v2'), JSON.stringify(controlled));
   await b.screenshot(path.join(OUT, 'pwa-online-before-outage.png'));
 
   // Simulate a real outage: stop the local server, not just CDP network conditions.

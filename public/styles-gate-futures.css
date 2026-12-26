@@ -270,3 +270,50 @@ html[data-skin="gate"] .gf-bots-note svg { flex: none; margin-top: 1px; color: #
   html[data-skin="gate"] .gf-future-quote,
   html[data-skin="gate"] .gf-futures-terminal > * { transition: none !important; }
 }
+
+/* Compact margin transfer directly below the futures account summary. */
+html[data-skin="gate"] .gf-quick-margin {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 210px auto;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 15px !important;
+  border: 1px solid #e4eaf3 !important;
+  border-radius: 15px !important;
+  background: linear-gradient(100deg, #fff 0%, #f7faff 100%) !important;
+  box-shadow: 0 4px 18px rgba(24, 50, 92, .04) !important;
+}
+html[data-skin="gate"] .gf-quick-margin-title { display: flex; align-items: center; gap: 9px; min-width: 0; }
+html[data-skin="gate"] .gf-quick-margin-ico { display: grid; place-items: center; flex: 0 0 32px; width: 32px; height: 32px; border-radius: 9px; color: #1e5fff !important; background: #eaf2ff; }
+html[data-skin="gate"] .gf-quick-margin-title > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+html[data-skin="gate"] .gf-quick-margin-title strong { color: #14233a !important; font-size: .78rem; font-weight: 700; white-space: nowrap; }
+html[data-skin="gate"] .gf-quick-margin-title small { color: #728198 !important; font-size: .62rem; white-space: nowrap; }
+html[data-skin="gate"] .gf-quick-margin-title small b { color: #1a2c47 !important; font-family: var(--num); font-weight: 650; }
+html[data-skin="gate"] .gf-quick-margin-field {
+  display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 10px;
+  border: 1px solid #dce5f0; border-radius: 9px; background: #fff;
+}
+html[data-skin="gate"] .gf-quick-margin-field input {
+  min-width: 0; flex: 1; width: 100%; height: 33px; padding: 0 !important;
+  border: 0 !important; outline: 0; background: transparent !important;
+  color: #14233a !important; font-family: var(--num); font-size: .8rem !important;
+  box-shadow: none !important;
+}
+html[data-skin="gate"] .gf-quick-margin-field input::placeholder { color: #99a5b5 !important; }
+html[data-skin="gate"] .gf-quick-margin-field > span { color: #7f8ca0 !important; font-size: .58rem; font-weight: 600; }
+html[data-skin="gate"] .gf-quick-margin-actions { display: flex; align-items: center; gap: 7px; flex-wrap: nowrap; }
+html[data-skin="gate"] .gf-quick-margin-actions .btn { height: 36px; padding: 0 12px; border-radius: 9px; font-size: .66rem; font-weight: 650; white-space: nowrap; }
+html[data-skin="gate"] .gf-quick-margin-actions .btn-buy { color: #fff !important; border-color: #e5485b !important; background: #e5485b !important; }
+html[data-skin="gate"] .gf-quick-margin-actions .btn-ghost { color: #2f4464 !important; border: 1px solid #dbe5f0 !important; background: #fff !important; }
+html[data-skin="gate"] .gf-quick-margin-actions .btn-ghost:hover { border-color: #a9c2ff !important; color: #1e5fff !important; }
+@media (max-width: 1000px) {
+  html[data-skin="gate"] .gf-quick-margin { grid-template-columns: minmax(0, 1fr) 185px; }
+  html[data-skin="gate"] .gf-quick-margin-actions { grid-column: 1 / -1; justify-content: flex-end; }
+}
+@media (max-width: 700px) {
+  html[data-skin="gate"] .gf-quick-margin { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 11px 12px !important; border-radius: 13px !important; }
+  html[data-skin="gate"] .gf-quick-margin-title small { white-space: normal; line-height: 1.5; }
+  html[data-skin="gate"] .gf-quick-margin-field { width: 100%; }
+  html[data-skin="gate"] .gf-quick-margin-actions { grid-column: auto; justify-content: stretch; }
+  html[data-skin="gate"] .gf-quick-margin-actions .btn { flex: 1; justify-content: center; }
+}

@@ -19,6 +19,7 @@
     "chart:smoke": "node scripts/chart-interaction-smoke.mjs",
     "pwa:smoke": "node scripts/pwa-smoke.mjs",
     "pwa:offline": "node scripts/pwa-offline-check.mjs",
+    "mobile:pro": "node scripts/mobile-pro-smoke.mjs",
     "support:api": "node scripts/support-api-smoke.mjs",
     "support:ui": "node scripts/support-ui-smoke.mjs",
     "analytics:ui": "node scripts/analytics-ui-smoke.mjs",

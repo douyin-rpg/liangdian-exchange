@@ -579,7 +579,7 @@ async function boot() {
  <div class="boot-loader"><i></i><span>正在打开交易终端…</span></div>
  </div>`;
  try {
- const data = await api('/me');
+ const data = await api('/me', { timeoutMs: 8000 });
  if (data?.user?.username) {
  await startAuthenticated(data.user);
  return;

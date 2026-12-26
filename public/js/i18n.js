@@ -4,6 +4,7 @@ import { EXTRA_MESSAGES } from './i18n-extra.js';
 import { POLISH_MESSAGES } from './i18n-polish.js';
 import { V2_MESSAGES } from './i18n-v2.js';
 import { OFFICIAL_MESSAGES } from './i18n-official.js';
+import { MOBILE_PRO_MESSAGES } from './i18n-mobile-pro.js';
 
 // The freshly extracted layer covers every string currently rendered by the
 // app. Its long, complete sentences take priority over the earlier fragment
@@ -16,6 +17,7 @@ for (const locale of ['en', 'ja', 'ko', 'es']) {
     ...(POLISH_MESSAGES[locale] || {}),
     ...(V2_MESSAGES[locale] || {}),
     ...(OFFICIAL_MESSAGES[locale] || {}),
+    ...(MOBILE_PRO_MESSAGES[locale] || {}),
   };
 }
 

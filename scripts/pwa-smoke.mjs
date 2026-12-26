@@ -117,7 +117,7 @@ const swState = await d.js(`(async () => {
 })()`);
 console.log('SWSTATE', JSON.stringify(swState));
 check('service worker ready and controlling', swReady === true && swState.controller === true && swState.active === 'activated', JSON.stringify(swState));
-check('offline shell precached', swState.caches.includes('lumen-shell-v1'), swState.caches.join(','));
+check('offline shell precached', swState.caches.includes('lumen-shell-v2'), swState.caches.join(','));
 try {
   const inst = await d.send('Page.getInstallabilityErrors');
   console.log('INSTALLABILITY', JSON.stringify(inst));

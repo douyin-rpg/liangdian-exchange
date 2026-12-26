@@ -93,6 +93,36 @@ function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value));
 }
 
+function chartIsFullscreen(host) {
+  return document.fullscreenElement === host || host.classList.contains('is-chart-zoomed');
+}
+
+async function toggleChartFullscreen(host) {
+  if (chartIsFullscreen(host)) {
+    if (document.fullscreenElement === host) {
+      try { await document.exitFullscreen(); } catch { /* ignore */ }
+    }
+    host.classList.remove('is-chart-zoomed');
+    document.documentElement.classList.remove('chart-zoomed');
+    try { screen.orientation?.unlock?.(); } catch { /* unsupported */ }
+    document.dispatchEvent(new Event('fullscreenchange'));
+    return;
+  }
+  let entered = false;
+  if (typeof host.requestFullscreen === 'function') {
+    try {
+      await host.requestFullscreen();
+      entered = true;
+    } catch { /* use the fixed full-viewport fallback below */ }
+  }
+  if (!entered && document.fullscreenElement !== host) {
+    host.classList.add('is-chart-zoomed');
+    document.documentElement.classList.add('chart-zoomed');
+    document.dispatchEvent(new Event('fullscreenchange'));
+  }
+  try { await screen.orientation?.lock?.('landscape'); } catch { /* desktop / browser policy */ }
+}
+
 function buildToolbar(intervals, interval) {
   return `
     <div class="pro-chart-toolbar">
@@ -101,11 +131,12 @@ function buildToolbar(intervals, interval) {
       </div>
       <div class="pro-chart-indicators" aria-label="技术指标">
         ${MA_PERIODS.map((period) => `<button type="button" class="is-active ma-${period}" data-pro-ma="${period}" aria-pressed="true"><i style="background:${MA_COLORS[period]}"></i>MA${period}<span data-pro-ma-value="${period}"></span></button>`).join('')}
+        <button type="button" class="is-active pro-chart-volume-toggle" data-pro-volume aria-pressed="true"><i style="background:#7d8da5"></i>VOL</button>
       </div>
       <div class="pro-chart-tools">
         <span class="pro-chart-status" data-pro-status>滚轮缩放 · 拖动平移</span>
         <button type="button" class="pro-chart-icon-btn" data-pro-action="reset" aria-label="重置图表" title="重置图表">${icon('refresh', 15)}</button>
-        <button type="button" class="pro-chart-icon-btn" data-pro-action="fullscreen" aria-label="全屏图表" title="全屏图表">${icon('maximize', 15)}</button>
+        <button type="button" class="pro-chart-icon-btn pro-chart-fullscreen-btn" data-pro-action="fullscreen" aria-label="全屏图表" title="全屏图表">${icon('maximize', 15)}<span class="pro-chart-fs-label">全屏看盘</span></button>
       </div>
     </div>
     <div class="pro-chart-legend" data-pro-legend></div>
@@ -136,6 +167,7 @@ export function mountProChart(host, options = {}) {
     viewCount: 0,
     viewStart: 0,
     showMA: { 5: true, 10: true, 30: true },
+    showVolume: true,
     hoverIndex: null,
     loading: false,
   };
@@ -220,7 +252,7 @@ export function mountProChart(host, options = {}) {
       <span>低 <b>${priceText(row.low)}</b></span>
       <span>收 <b>${priceText(row.close)}</b></span>
       <span class="${tone}">${change >= 0 ? '+' : ''}${change.toFixed(2)}%</span>
-      <span class="pro-chart-legend-vol">成交量 <b>${compactNumber(row.volume)}</b></span>`;
+      ${state.showVolume ? `<span class="pro-chart-legend-vol">成交量 <b>${compactNumber(row.volume)}</b></span>` : ''}`;
     for (const period of MA_PERIODS) {
       const values = movingAverage(state.candles, period);
       const el = host.querySelector(`[data-pro-ma-value="${period}"]`);
@@ -237,7 +269,10 @@ export function mountProChart(host, options = {}) {
       return;
     }
     const width = Math.max(288, Math.round(host.clientWidth || window.innerWidth - 24));
-    const height = Math.max(250, Number(options.height) || (width < 540 ? 320 : 430));
+    const immersed = chartIsFullscreen(host);
+    const height = Math.max(250, immersed
+      ? Math.round(window.innerHeight - (window.innerHeight < 520 ? 110 : 88))
+      : Number(options.height) || (width < 540 ? 320 : 430));
     lastWidth = width;
     const left = 6;
     const right = width < 440 ? 64 : 66;
@@ -245,8 +280,8 @@ export function mountProChart(host, options = {}) {
     const bottom = 22;
     const plotWidth = Math.max(80, width - left - right);
     const totalHeight = height;
-    const volumeHeight = Math.max(28, Math.round(totalHeight * 0.13));
-    const plotBottom = totalHeight - bottom - volumeHeight - 15;
+    const volumeHeight = state.showVolume ? Math.max(28, Math.round(totalHeight * 0.13)) : 0;
+    const plotBottom = totalHeight - bottom - volumeHeight - (state.showVolume ? 15 : 0);
     const volumeBottom = totalHeight - bottom;
     const volumeTop = volumeBottom - volumeHeight;
     const plotHeight = Math.max(80, plotBottom - top);
@@ -326,7 +361,7 @@ export function mountProChart(host, options = {}) {
       const bodyHeight = Math.max(1.15, Math.abs(yClose - yOpen));
       parts.push(`<line class="pro-wick ${up ? 'is-up' : 'is-down'}" x1="${x.toFixed(2)}" y1="${yOf(row.high).toFixed(2)}" x2="${x.toFixed(2)}" y2="${yOf(row.low).toFixed(2)}" stroke="${color}"/>`);
       parts.push(`<rect class="pro-body ${up ? 'is-up' : 'is-down'}" x="${(x - bodyWidth / 2).toFixed(2)}" y="${bodyTop.toFixed(2)}" width="${bodyWidth.toFixed(2)}" height="${bodyHeight.toFixed(2)}" fill="${color}" rx="${Math.min(1.2, bodyWidth / 3).toFixed(1)}"/>`);
-      if (maxVolume > 0 && row.volume > 0) {
+      if (state.showVolume && maxVolume > 0 && row.volume > 0) {
         const topVol = volumeY(row.volume);
         parts.push(`<rect class="pro-volume ${up ? 'is-up' : 'is-down'}" x="${(x - bodyWidth / 2).toFixed(2)}" y="${topVol.toFixed(2)}" width="${bodyWidth.toFixed(2)}" height="${Math.max(1, volumeBottom - topVol).toFixed(2)}" fill="${color}"/>`);
       }
@@ -358,7 +393,7 @@ export function mountProChart(host, options = {}) {
       ${watermark}
       ${grid.join('')}
       <line class="pro-last-line" x1="${left}" y1="${lastY}" x2="${(left + plotWidth).toFixed(2)}" y2="${lastY}" stroke="${lastColor}" stroke-dasharray="4 5"/>
-      <line class="pro-volume-top" x1="${left}" y1="${volumeTop.toFixed(2)}" x2="${(left + plotWidth).toFixed(2)}" y2="${volumeTop.toFixed(2)}"/>
+      ${state.showVolume ? `<line class="pro-volume-top" x1="${left}" y1="${volumeTop.toFixed(2)}" x2="${(left + plotWidth).toFixed(2)}" y2="${volumeTop.toFixed(2)}"/>` : ''}
       ${parts.join('')}
       ${maLines.join('')}
       <rect class="pro-last-tag" x="${(left + plotWidth + 2).toFixed(2)}" y="${(clamp(yOf(last.close) - 8, top, plotBottom - 16)).toFixed(2)}" width="${width - left - plotWidth - 4}" height="17" rx="3" fill="${lastColor}"/>
@@ -499,6 +534,10 @@ export function mountProChart(host, options = {}) {
       button.classList.toggle('is-active', active);
       button.setAttribute('aria-pressed', String(active));
     }
+    for (const button of dom.indicators.querySelectorAll('[data-pro-volume]')) {
+      button.classList.toggle('is-active', state.showVolume);
+      button.setAttribute('aria-pressed', String(state.showVolume));
+    }
   }
 
   function onToolbarClick(event) {
@@ -512,15 +551,15 @@ export function mountProChart(host, options = {}) {
       renderSvg();
       return;
     }
+    if (event.target.closest?.('[data-pro-volume]')) {
+      state.showVolume = !state.showVolume;
+      syncButtons();
+      renderSvg();
+      return;
+    }
     const action = event.target.closest?.('[data-pro-action]')?.dataset.proAction;
     if (action === 'reset') resetView();
-    if (action === 'fullscreen') {
-      try {
-        if (document.fullscreenElement) { document.exitFullscreen?.(); return; }
-        const result = host.requestFullscreen?.();
-        if (result && typeof result.catch === 'function') result.catch(() => {});
-      } catch { /* Some browsers require an installed PWA for this. */ }
-    }
+    if (action === 'fullscreen') void toggleChartFullscreen(host);
   }
 
   function onPointerMove(event) {
@@ -670,7 +709,7 @@ export function mountProChart(host, options = {}) {
     } else if (event.key === '+' || event.key === '=') { event.preventDefault(); zoom(0.82); }
     else if (event.key === '-' || event.key === '_') { event.preventDefault(); zoom(1.2); }
     else if (event.key === '0') { event.preventDefault(); resetView(); }
-    else if (event.key === 'Escape' && document.fullscreenElement) document.exitFullscreen?.();
+    else if (event.key === 'Escape' && chartIsFullscreen(host)) void toggleChartFullscreen(host);
   }
 
   function scheduleResize() {
@@ -689,13 +728,8 @@ export function mountProChart(host, options = {}) {
   dom.tf.addEventListener('click', onToolbarClick);
   dom.indicators.addEventListener('click', onToolbarClick);
   host.querySelector('[data-pro-action="reset"]').addEventListener('click', () => resetView());
-  host.querySelector('[data-pro-action="fullscreen"]').addEventListener('click', () => {
-    try {
-      if (document.fullscreenElement) { document.exitFullscreen?.(); return; }
-      const result = host.requestFullscreen?.();
-      if (result && typeof result.catch === 'function') result.catch(() => {});
-    } catch { /* noop */ }
-  });
+  const fullscreenButton = host.querySelector('[data-pro-action="fullscreen"]');
+  fullscreenButton.addEventListener('click', () => void toggleChartFullscreen(host));
   dom.main.addEventListener('pointermove', onPointerMove);
   dom.main.addEventListener('pointerdown', onPointerDown);
   dom.main.addEventListener('pointerup', onPointerUp);
@@ -717,7 +751,19 @@ export function mountProChart(host, options = {}) {
   dom.main.addEventListener('pointerenter', (event) => {
     if (event.pointerType !== 'touch') dom.main.focus({ preventScroll: true });
   });
-  const onFullscreen = () => setTimeout(scheduleResize, 50);
+  const onFullscreen = () => {
+    const active = chartIsFullscreen(host);
+    fullscreenButton.setAttribute('aria-label', active ? '退出全屏图表' : '全屏图表');
+    fullscreenButton.title = active ? '退出全屏图表' : '全屏图表';
+    const fsLabel = fullscreenButton.querySelector('.pro-chart-fs-label');
+    if (fsLabel) fsLabel.textContent = active ? '退出全屏' : '全屏看盘';
+    if (!active) {
+      host.classList.remove('is-chart-zoomed');
+      document.documentElement.classList.remove('chart-zoomed');
+      try { screen.orientation?.unlock?.(); } catch { /* unsupported */ }
+    }
+    setTimeout(scheduleResize, 50);
+  };
   document.addEventListener('fullscreenchange', onFullscreen);
   const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(scheduleResize) : null;
   observer?.observe(host);
@@ -774,6 +820,10 @@ export function mountProChart(host, options = {}) {
       observer?.disconnect();
       window.removeEventListener('resize', scheduleResize);
       document.removeEventListener('fullscreenchange', onFullscreen);
+      if (host.classList.contains('is-chart-zoomed')) {
+        document.documentElement.classList.remove('chart-zoomed');
+        try { screen.orientation?.unlock?.(); } catch { /* unsupported */ }
+      }
     },
   };
 }

@@ -1,9 +1,13 @@
-/* Lumen Exchange service worker — keeps installability and an offline notice.
- * API requests and cross-origin traffic are never cached. Static files are
- * network-first so signed-in users always receive the current build online. */
-const CACHE_VERSION = 'lumen-shell-v1';
+/* Lumen Exchange service worker — installability, offline notice and a fast
+ * cache for the app shell. API requests and cross-origin traffic are never
+ * cached. Navigations remain network-first (with a hard timeout) so an online
+ * visitor always receives the newest build. Static assets use
+ * stale-while-revalidate: repeat launches paint immediately, then refresh. */
+const CACHE_VERSION = 'lumen-shell-v2';
 const OFFLINE_URL = '/offline.html';
+const NAVIGATION_TIMEOUT_MS = 6500;
 const PRECACHE = [
+  '/',
   OFFLINE_URL,
   '/manifest.webmanifest',
   '/assets/app/icon-192.png',
@@ -38,18 +42,46 @@ function cacheable(response) {
   return response && response.ok && response.type === 'basic';
 }
 
+async function fetchWithTimeout(request, timeoutMs) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(request, { signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function networkFirst(request) {
   const cache = await caches.open(CACHE_VERSION);
+  const url = new URL(request.url);
+  const navigationKey = new Request(`${url.origin}${url.pathname}`);
   try {
-    const response = await fetch(request);
+    const response = await fetchWithTimeout(request, NAVIGATION_TIMEOUT_MS);
+    if (cacheable(response)) await cache.put(navigationKey, response.clone());
+    if (response.ok) return response;
+  } catch {
+    // The cache below is the offline / slow-network fallback.
+  }
+  const cached = await cache.match(request, { ignoreSearch: true });
+  if (cached) return cached;
+  if (request.mode === 'navigate') return (await cache.match(OFFLINE_URL)) || Response.error();
+  throw new Error('offline');
+}
+
+async function staleWhileRevalidate(event) {
+  const request = event.request;
+  const cache = await caches.open(CACHE_VERSION);
+  const cached = await cache.match(request, { ignoreSearch: true });
+  const refresh = fetch(request).then(async (response) => {
     if (cacheable(response)) await cache.put(request, response.clone());
     return response;
-  } catch {
-    const cached = await cache.match(request, { ignoreSearch: true });
-    if (cached) return cached;
-    if (request.mode === 'navigate') return (await cache.match(OFFLINE_URL)) || Response.error();
-    throw new Error('offline');
+  });
+  if (cached) {
+    event.waitUntil(refresh.catch(() => {}));
+    return cached;
   }
+  return refresh;
 }
 
 self.addEventListener('fetch', (event) => {
@@ -59,7 +91,16 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/') || url.pathname === '/sw.js') return;
 
-  event.respondWith(networkFirst(request).catch(async () => {
+  if (request.mode === 'navigate') {
+    event.respondWith(networkFirst(request).catch(async () => {
+      const cached = await caches.match(OFFLINE_URL);
+      if (cached) return cached;
+      return Response.error();
+    }));
+    return;
+  }
+
+  event.respondWith(staleWhileRevalidate(event).catch(async () => {
     if (request.mode === 'navigate') {
       const cached = await caches.match(OFFLINE_URL);
       if (cached) return cached;

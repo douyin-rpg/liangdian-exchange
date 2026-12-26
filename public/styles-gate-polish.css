@@ -413,3 +413,19 @@ html[data-skin="gate"] .ribbon-quote-link:focus-visible { box-shadow: 0 0 0 2px 
   html[data-skin="gate"] .market-ribbon .ribbon-viewport { overflow-x: auto; mask-image: none; -webkit-mask-image: none; }
   html[data-skin="gate"] .ribbon-group[aria-hidden="true"] { display: none !important; }
 }
+
+/* Mobile ergonomics: stop iOS / Android browsers from auto-zooming the page
+ * when a compact form control is focused (browsers trigger that below 16px).
+ * The chart manages its own two-finger zoom, so app chrome stays stable. */
+@media (max-width: 760px), (pointer: coarse) {
+  html[data-skin="gate"] { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  html[data-skin="gate"] .exchange-view input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]),
+  html[data-skin="gate"] .exchange-view select,
+  html[data-skin="gate"] .exchange-view textarea {
+    font-size: 16px !important;
+  }
+  html[data-skin="gate"] .exchange-view button,
+  html[data-skin="gate"] .exchange-view a,
+  html[data-skin="gate"] .exchange-view select,
+  html[data-skin="gate"] .exchange-view input { touch-action: manipulation; }
+}

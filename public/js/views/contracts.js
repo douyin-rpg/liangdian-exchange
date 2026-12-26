@@ -237,6 +237,21 @@ export async function render(root, ctx) {
       <div class="panel contract-stat primary"><span class="contract-stat-icon">${icon('shield', 16)}</span><div><span>合约权益</span><strong>${fmtUsdt(account.equity)} <small>USDT</small></strong><p>可用余额 + 占用保证金 + 未实现盈亏</p></div></div>
     </section>
 
+    <section class="gf-quick-margin panel" aria-label="快捷保证金划转">
+      <div class="gf-quick-margin-title">
+        <span class="gf-quick-margin-ico">${icon('swap', 16)}</span>
+        <div><strong>保证金快捷划转</strong><small>钱包 <b data-gf-quick-wallet>${fmtUsdt(account.walletAvailable ?? 0)}</b> USDT · 合约 <b data-gf-quick-contract>${fmtUsdt(account.balance)}</b> USDT</small></div>
+      </div>
+      <div class="gf-quick-margin-field">
+        <input data-gf-quick-margin-amount type="number" min="0" step="any" inputmode="decimal" placeholder="输入划转金额" aria-label="快捷划转金额">
+        <span>USDT</span>
+      </div>
+      <div class="gf-quick-margin-actions">
+        <button type="button" class="btn btn-buy btn-sm" data-gf-quick-margin-action="in">${icon('arrowDownLeft', 14)} 划入合约</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-gf-quick-margin-action="out">划出到钱包 ${icon('arrowUpRight', 14)}</button>
+      </div>
+    </section>
+
     <div class="contract-grid contract-grid-pro">
       <section class="panel contract-ticket contract-ticket-pro">
         <div class="contract-ticket-head">
@@ -823,6 +838,18 @@ export async function render(root, ctx) {
     const amount = root.querySelector('[data-contract-transfer-amount]').value.trim();
     const direction = button.dataset.contractTransfer;
     if (!amount || Number(amount) <= 0) { toast('请输入大于 0 的划转金额', 'error'); return; }
+    button.disabled = true;
+    try { await api('/contracts/transfer', { method: 'POST', body: { direction, amount } }); toast(direction === 'in' ? '保证金已划入合约账户' : '保证金已划出至钱包', 'success'); await ctx.refresh(); }
+    catch (error) { toast(error.message, 'error'); button.disabled = false; }
+  }));
+
+  const quickMarginInput = root.querySelector('[data-gf-quick-margin-amount]');
+  root.querySelectorAll('[data-gf-quick-margin-action]').forEach((button) => button.addEventListener('click', async () => {
+    const amount = quickMarginInput?.value.trim() || '';
+    const direction = button.dataset.gfQuickMarginAction;
+    if (!amount || Number(amount) <= 0) { toast('请输入大于 0 的划转金额', 'error'); quickMarginInput?.focus({ preventScroll: true }); return; }
+    if (direction === 'in' && Number(amount) > Number(account.walletAvailable || 0)) { toast('钱包可用余额不足', 'error'); return; }
+    if (direction === 'out' && Number(amount) > Number(account.balance || 0)) { toast('合约可用余额不足', 'error'); return; }
     button.disabled = true;
     try { await api('/contracts/transfer', { method: 'POST', body: { direction, amount } }); toast(direction === 'in' ? '保证金已划入合约账户' : '保证金已划出至钱包', 'success'); await ctx.refresh(); }
     catch (error) { toast(error.message, 'error'); button.disabled = false; }

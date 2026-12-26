@@ -6,7 +6,7 @@ export function initPwa() {
   requested = true;
   if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
   const register = () => {
-    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch((error) => {
+  navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).catch((error) => {
       console.warn('[pwa] service worker registration failed', error);
     });
   };
